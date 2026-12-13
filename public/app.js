@@ -237,7 +237,10 @@ function taskEl(t) {
     const details = h('div', { class: 'details' });
     if (t.note) details.append(h('p', { class: 'note' }, t.note));
     for (const att of t.attachments) details.append(attachmentBlock(att));
-    if (t.audioCaptureId) details.append(h('audio', { controls: true, preload: 'none', src: `/api/audio/${t.audioCaptureId}` }));
+    if (t.audioCaptureId) {
+      details.append(h('audio', { controls: true, preload: 'none', src: `/api/audio/${t.audioCaptureId}` }));
+      if (!t.done && state.ai.voice) details.append(h('button', { class: 'btn secondary', type: 'button', onclick: () => retryCapture(t.audioCaptureId) }, 'Nochmal automatisch umwandeln'));
+    }
     const actions = h('div', { class: 'actions' });
     if (!t.done) {
       if (t.assignee) {
@@ -370,6 +373,15 @@ function flash(id) {
   setTimeout(() => flashIds.delete(id), 1500);
 }
 
+async function retryCapture(id) {
+  try {
+    await api(`/api/captures/${id}/retry`, { method: 'POST' });
+    knownCaptureStatus.set(id, 'processing');
+    toast('Wird nochmal verarbeitet …');
+  } catch (err) { toast(err.message); }
+  refresh(true);
+}
+
 // ---------- Gesamtbild ----------
 
 function greeting() {
@@ -440,6 +452,12 @@ function renderMail() {
   else if (m.error) note.textContent = `Einrichtung bei Mailtrap hat nicht geklappt: ${m.error}`;
   else if (!m.ready) note.textContent = 'Wird gerade bei Mailtrap eingerichtet …';
   else note.hidden = true;
+  const last = $('#mail-last');
+  last.hidden = !m.lastMail;
+  if (m.lastMail) {
+    last.textContent = `Letzte Mail${m.lastMail.subject ? ` „${m.lastMail.subject}“` : ''} (${fmtWhen(m.lastMail.at)}): ${m.lastMail.result}`;
+  }
+  $('#mail-check').hidden = !m.ready;
 }
 
 function renderImports() {
@@ -468,7 +486,16 @@ function renderCaptures() {
     c.note ? h('p', { class: 'cap-note' }, c.note) : null,
     c.hasAudio ? h('audio', { controls: true, preload: 'none', src: `/api/audio/${c.id}`, 'aria-label': 'Originalaufnahme' }) : null,
     c.transcript && c.kind === 'audio' ? h('details', null, h('summary', { class: 'small' }, 'Was verstanden wurde'), h('p', { class: 'small soft' }, c.transcript)) : null,
+    c.canRetry ? h('button', { class: 'btn secondary', type: 'button', onclick: () => retryCapture(c.id) }, 'Nochmal verarbeiten') : null,
   );
+  const older = state.captures.slice(1).filter((x) => x.canRetry);
+  if (older.length) {
+    body.append(h('div', { class: 'older-errors' },
+      h('p', { class: 'small strong' }, 'Nicht verarbeitet:'),
+      older.map((x) => h('div', { class: 'older-row' },
+        h('span', { class: 'small' }, `${x.user} · ${fmtWhen(x.createdAt)}`),
+        h('button', { class: 'link small', type: 'button', onclick: () => retryCapture(x.id) }, 'Nochmal verarbeiten')))));
+  }
   // kleine Bestätigung, wenn eine Eingabe fertig sortiert ist
   for (const cap of state.captures) {
     const before = knownCaptureStatus.get(cap.id);
@@ -757,6 +784,19 @@ drop.addEventListener('drop', (e) => {
 $('.drop-icon').innerHTML = ICON.image;
 $('#copy-address').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(state.mail.address); toast('Adresse kopiert.'); } catch { toast('Kopieren ging nicht. Bitte von Hand markieren.'); }
+});
+
+$('#mail-check').addEventListener('click', async () => {
+  const btn = $('#mail-check');
+  btn.disabled = true;
+  btn.textContent = 'Wird geprüft …';
+  try {
+    const r = await api('/api/mail/check', { method: 'POST' });
+    toast(r.fresh ? `${r.fresh} neue Mail${r.fresh === 1 ? '' : 's'} verarbeitet.` : 'Keine neuen Mails im Postfach.');
+  } catch (err) { toast(err.message); }
+  btn.disabled = false;
+  btn.textContent = 'Postfach jetzt prüfen';
+  refresh(true);
 });
 
 function setBackdrop(on) {

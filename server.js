@@ -10,9 +10,9 @@ import {
   tooManyAttempts, noteFailedAttempt,
 } from './lib/auth.js';
 import { aiStatus } from './lib/ai.js';
-import { processCapture, resumePending, createTask } from './lib/pipeline.js';
+import { processCapture, resumePending, createTask, retryCapture } from './lib/pipeline.js';
 import { handleUpload, moveAttachment, removeAttachment, findAttachment } from './lib/docs.js';
-import { ensureMailtrapSetup, mailStatus, verifySignature, processEvent, WEBHOOK_PATH } from './lib/mailtrap.js';
+import { ensureMailtrapSetup, mailStatus, verifySignature, processEvent, checkInbox, WEBHOOK_PATH } from './lib/mailtrap.js';
 import { seedIfEmpty } from './lib/seed.js';
 import { logKeyStatus } from './lib/keys.js';
 import { berlinToday, isIsoDate } from './lib/dates.js';
@@ -38,10 +38,12 @@ app.get('/healthz', (req, res) => res.type('text').send('ok'));
 // --- Mail-Eingang von Mailtrap (vor dem JSON-Parser, wegen der Signatur) ---
 app.post(WEBHOOK_PATH, express.raw({ type: () => true, limit: '2mb' }), (req, res) => {
   const raw = req.body?.length ? req.body : Buffer.alloc(0);
-  if (!verifySignature(raw, req.get('mailtrap-signature'))) {
-    console.warn('Mailtrap-Webhook mit falscher Signatur abgelehnt.');
+  const sig = req.get('mailtrap-signature');
+  if (!verifySignature(raw, sig)) {
+    console.warn(`Mailtrap-Webhook abgelehnt: Signatur ${sig ? 'passt nicht' : 'fehlt'} (${raw.length} Bytes).`);
     return res.status(401).json({ error: 'invalid signature' });
   }
+  console.log(`Mailtrap-Webhook empfangen (${raw.length} Bytes).`);
   let payload;
   try { payload = JSON.parse(raw.toString('utf8')); } catch { return res.status(400).end(); }
   res.json({ ok: true });
@@ -120,6 +122,7 @@ function publicCapture(cap) {
   return {
     id: cap.id, user: cap.user, kind: cap.kind, createdAt: cap.createdAt, status: cap.status,
     note: cap.note || null, transcript: cap.transcript || null, hasAudio: Boolean(cap.audioFile),
+    canRetry: cap.status === 'error',
     taskTitles: (cap.taskIds || []).map((id) => tasks.find((t) => t.id === id)?.title).filter(Boolean),
   };
 }
@@ -177,6 +180,23 @@ app.post('/api/capture/text', (req, res) => {
   save();
   res.json({ id: cap.id });
   processCapture(cap);
+});
+
+app.post('/api/captures/:id/retry', (req, res) => {
+  const cap = getDb().captures.find((c) => c.id === req.params.id);
+  if (!cap) return res.status(404).json({ error: 'Diese Eingabe gibt es nicht mehr.' });
+  if (!retryCapture(cap)) return res.status(409).json({ error: 'Wird gerade schon verarbeitet.' });
+  res.json({ ok: true });
+});
+
+app.post('/api/mail/check', async (req, res) => {
+  try {
+    const r = await checkInbox();
+    if (!r.checked) return res.status(409).json({ error: 'Der Mail-Eingang ist noch nicht eingerichtet.' });
+    res.json(r);
+  } catch (err) {
+    res.status(502).json({ error: `Mailtrap ist gerade nicht erreichbar: ${err.message.slice(0, 160)}` });
+  }
 });
 
 // --- Aufgaben --------------------------------------------------------------

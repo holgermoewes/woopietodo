@@ -407,8 +407,11 @@ function render(force = false) {
   const missing = [];
   if (!state.ai.voice) missing.push('Spracherkennung (OPENAI_API_KEY)');
   if (!state.ai.claude) missing.push('Claude (ANTHROPIC_API_KEY)');
-  $('#banner').hidden = !missing.length;
-  $('#banner').textContent = `Noch nicht eingerichtet: ${missing.join(' · ')}. Die App funktioniert, nur einfacher.`;
+  const problems = [];
+  if (missing.length) problems.push(`Noch nicht eingerichtet: ${missing.join(' · ')}.`);
+  if (state.ai.claude && state.ai.claudeError) problems.push(`Claude funktioniert gerade nicht: ${state.ai.claudeError}`);
+  $('#banner').hidden = !problems.length;
+  $('#banner').textContent = `${problems.join(' ')} Die App funktioniert, nur einfacher.`;
 
   const horizon = addDays(state.today, 7);
   const open = state.tasks.filter((t) => !t.done || celebrating.has(t.id));
@@ -466,7 +469,21 @@ function renderImports() {
   list.closest('.recent').hidden = !items.length;
   list.replaceChildren(...items.map((i) => h('li', null,
     h('b', null, i.label || 'Unterlage'),
-    `${i.created ? 'neu angelegt: ' : 'zugeordnet zu '}„${i.taskTitle}“ · ${i.by}, ${fmtWhen(i.at)}`)));
+    `${i.created ? 'neu angelegt: ' : 'zugeordnet zu '}„${i.taskTitle}“ · ${i.by}, ${fmtWhen(i.at)}`,
+    i.details?.length ? h('span', { class: 'imp-details' }, i.details.join(' · ')) : null,
+    i.aiError ? h('span', { class: 'imp-error' }, `Ohne KI zugeordnet: ${i.aiError}`) : null,
+    state.ai.claude && !state.ai.claudeError ? h('button', { class: 'link small', type: 'button', onclick: (e) => retryImport(i.id, e.currentTarget) }, 'Nochmal zuordnen') : null)));
+}
+
+async function retryImport(id, btn) {
+  btn.disabled = true;
+  btn.textContent = 'Claude schaut es sich an …';
+  try {
+    const r = await api(`/api/imports/${id}/retry`, { method: 'POST' });
+    toast(r.moved ? `Zugeordnet zu „${r.taskTitle}“` : `Aufgabe heißt jetzt „${r.taskTitle}“`);
+    flash(r.taskId);
+  } catch (err) { toast(err.message); }
+  refresh(true);
 }
 
 function renderCaptures() {
@@ -524,6 +541,66 @@ async function refresh(force = false, silent = false) {
   const busy = state?.captures.some((c) => c.status === 'processing') || (state?.mail.enabled && !state?.mail.ready && !state?.mail.error);
   pollTimer = setTimeout(() => refresh(), busy ? 2000 : 15000);
 }
+
+// ---------- Zum Aktualisieren nach unten ziehen ----------
+
+(function pullToRefresh() {
+  if (!matchMedia('(pointer: coarse)').matches) return;
+  const el = $('#ptr');
+  const text = el.querySelector('.ptr-text');
+  const TRIGGER = 70;
+  let startY = null;
+  let pull = 0;
+  let loading = false;
+
+  const blocked = () => loading || window.scrollY > 0 || Boolean(edit)
+    || document.body.classList.contains('show-import') || !$('#backdrop').hidden
+    || document.querySelector('dialog[open]') || ['rec', 'paused', 'sending'].includes($('#composer').dataset.mode);
+
+  const place = (y, opacity) => {
+    el.style.transform = `translate(-50%, ${y}px)`;
+    el.style.opacity = String(opacity);
+  };
+
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1 || blocked()) { startY = null; return; }
+    startY = e.touches[0].clientY;
+    pull = 0;
+    el.classList.remove('settle');
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (startY === null) return;
+    const dy = e.touches[0].clientY - startY;
+    if (dy <= 0 || window.scrollY > 0) { pull = 0; place(-64, 0); return; }
+    pull = Math.min(120, dy * 0.5); // gedämpft, fühlt sich wie Gummi an
+    const ready = pull >= TRIGGER;
+    el.classList.toggle('ready', ready);
+    text.textContent = ready ? 'Loslassen zum Aktualisieren' : 'Zum Aktualisieren ziehen';
+    place(pull - 54, Math.min(1, pull / 40));
+  }, { passive: true });
+
+  document.addEventListener('touchend', async () => {
+    if (startY === null) return;
+    startY = null;
+    el.classList.add('settle');
+    if (pull < TRIGGER) { place(-64, 0); return; }
+    loading = true;
+    el.classList.remove('ready');
+    el.classList.add('loading');
+    text.textContent = 'Wird aktualisiert …';
+    place(14, 1);
+    try {
+      // Dabei auch gleich ins Mail-Postfach schauen.
+      if (state?.mail?.ready) await api('/api/mail/check', { method: 'POST' }).catch(() => {});
+      await refresh(true);
+    } finally {
+      loading = false;
+      el.classList.remove('loading');
+      place(-64, 0);
+    }
+  });
+}());
 
 // ---------- Aufnahme mit Pause ----------
 
@@ -760,6 +837,7 @@ function showImportResult(r) {
   box.replaceChildren(
     h('p', { class: 'title' }, r.qr ? 'QR-Code erkannt' : 'Unterlage gespeichert'),
     h('p', { class: 'small' }, r.created ? `Neue Aufgabe angelegt: „${r.taskTitle}“` : `Zugeordnet zu „${r.taskTitle}“`),
+    r.aiError ? h('p', { class: 'small imp-error' }, `Ohne KI zugeordnet: ${r.aiError}`) : null,
     h('div', { class: 'row-actions' },
       h('button', { class: 'btn primary', type: 'button', onclick: () => { box.hidden = true; closeImport(); } }, 'Passt'),
       h('button', { class: 'btn secondary', type: 'button', onclick: () => { moveRow.hidden = false; select.focus(); } }, 'Andere Aufgabe')),

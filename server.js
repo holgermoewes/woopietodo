@@ -9,9 +9,9 @@ import {
   USERS, checkPassword, setSession, clearSession, readSession,
   tooManyAttempts, noteFailedAttempt,
 } from './lib/auth.js';
-import { aiStatus } from './lib/ai.js';
+import { aiStatus, checkClaude } from './lib/ai.js';
 import { processCapture, resumePending, createTask, retryCapture } from './lib/pipeline.js';
-import { handleUpload, moveAttachment, removeAttachment, findAttachment } from './lib/docs.js';
+import { handleUpload, moveAttachment, removeAttachment, findAttachment, reassignImport } from './lib/docs.js';
 import { ensureMailtrapSetup, mailStatus, verifySignature, processEvent, checkInbox, WEBHOOK_PATH } from './lib/mailtrap.js';
 import { seedIfEmpty } from './lib/seed.js';
 import { logKeyStatus } from './lib/keys.js';
@@ -257,12 +257,23 @@ app.post('/api/upload', express.raw({ type: () => true, limit: '20mb' }), async 
   try {
     const r = await handleUpload({ buffer: req.body, mime, user: req.user, taskId });
     res.json({
-      taskId: r.task.id, taskTitle: r.task.title, created: r.created, attachmentIds: r.attachmentIds,
+      taskId: r.task.id, taskTitle: r.task.title, created: r.created, attachmentIds: r.attachmentIds, aiError: r.aiError,
       qr: r.task.attachments.find((a) => a.id === r.attachmentIds[0])?.qr || null,
     });
   } catch (err) {
     console.error('Upload:', err);
     res.status(500).json({ error: 'Die Unterlage konnte nicht verarbeitet werden.' });
+  }
+});
+
+app.post('/api/imports/:id/retry', async (req, res) => {
+  try {
+    const r = await reassignImport(String(req.params.id), req.user);
+    if (r.error) return res.status(r.status || 500).json({ error: r.error });
+    res.json({ taskId: r.task.id, taskTitle: r.task.title, moved: r.moved });
+  } catch (err) {
+    console.error('Nochmal zuordnen:', err);
+    res.status(500).json({ error: 'Das hat nicht geklappt.' });
   }
 });
 
@@ -308,6 +319,7 @@ seedIfEmpty();
 app.listen(PORT, () => {
   console.log(`WoopieTodo läuft auf Port ${PORT}`);
   logKeyStatus();
+  checkClaude();
   resumePending();
   ensureMailtrapSetup();
 });

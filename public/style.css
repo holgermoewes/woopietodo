@@ -23,7 +23,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: contain; }
 body {
   margin: 0;
   background: var(--bg);
@@ -354,6 +354,10 @@ textarea, .field {
 .recent ul { list-style: none; margin: 0; padding: 0; }
 .recent li { border-top: 1px solid var(--line-soft); padding: 8px 0; font-size: 13px; color: var(--muted); }
 .recent li b { color: var(--ink); display: block; font-size: 14px; }
+.recent li .imp-details { display: block; font-size: 12px; margin-top: 2px; }
+.imp-error { color: var(--fire-dark); }
+.recent li .imp-error { display: block; font-size: 12px; margin-top: 4px; color: var(--fire-dark); }
+.recent li .link { margin-top: 4px; padding: 0; }
 
 .captures .cap-title { font-family: var(--display); font-weight: 600; font-size: 19px; display: flex; align-items: center; gap: 8px; }
 .captures ol { margin: 0; padding-left: 20px; }
@@ -554,3 +558,21 @@ body.kitchen .row { min-height: 62px; }
 .older-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #mail-check { align-self: flex-start; padding-left: 0; }
 .mail-box { display: flex; flex-direction: column; gap: 6px; }
+
+/* Zum Aktualisieren nach unten ziehen (Handy und Tablet) */
+.ptr {
+  position: fixed; top: 0; left: 50%; z-index: 60;
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 14px 7px 7px; border-radius: 999px;
+  background: #fff; color: var(--sea); box-shadow: 0 4px 14px rgba(44, 52, 64, 0.16);
+  font-size: 13px; font-weight: 700; white-space: nowrap;
+  transform: translate(-50%, -64px); opacity: 0; pointer-events: none;
+}
+.ptr.settle { transition: transform 0.25s ease, opacity 0.25s ease; }
+.ptr-dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--clay); }
+.ptr-dot svg { transition: transform 0.15s ease; }
+.ptr.ready .ptr-dot { background: var(--sage); color: #fff; }
+.ptr.ready .ptr-dot svg { transform: rotate(180deg); }
+.ptr.loading .ptr-dot svg { animation: ptr-spin 0.8s linear infinite; }
+@keyframes ptr-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ptr.loading .ptr-dot svg { animation: none; } }

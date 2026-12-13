@@ -1,6 +1,6 @@
 {
   "name": "woopietodo",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "WoopieTodo – gemeinsame Haushaltsliste mit Spracheingabe und Unterlagen-Eingang",
   "private": true,
   "type": "module",
@@ -14,7 +14,8 @@
   "dependencies": {
     "express": "^4.21.2",
     "jsqr": "^1.4.0",
+    "mailparser": "^3.15.5",
     "qrcode": "^1.5.4",
-    "sharp": "^0.33.5"
+    "sharp": "^0.35.6"
   }
 }

@@ -14,6 +14,7 @@ import { processCapture, resumePending, createTask } from './lib/pipeline.js';
 import { handleUpload, moveAttachment, removeAttachment, findAttachment } from './lib/docs.js';
 import { ensureMailtrapSetup, mailStatus, verifySignature, processEvent, WEBHOOK_PATH } from './lib/mailtrap.js';
 import { seedIfEmpty } from './lib/seed.js';
+import { logKeyStatus } from './lib/keys.js';
 import { berlinToday, isIsoDate } from './lib/dates.js';
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
@@ -286,6 +287,7 @@ seedIfEmpty();
 
 app.listen(PORT, () => {
   console.log(`WoopieTodo läuft auf Port ${PORT}`);
+  logKeyStatus();
   resumePending();
   ensureMailtrapSetup();
 });

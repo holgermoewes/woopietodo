@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WoopieTodo</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#C25B42">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WoopieTodo">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&amp;family=Fredoka:wght@500;600&amp;display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div class="hello">
+      <h1 id="greeting">WoopieTodo</h1>
+      <p id="sub" class="muted"></p>
+    </div>
+    <div class="top-actions">
+      <span class="brand desk-only">WoopieTodo</span>
+      <button id="open-import" class="chip mobile-only" type="button"></button>
+      <button id="kitchen" class="chip" type="button" aria-pressed="false">Bildschirm anlassen</button>
+      <button id="logout" class="link small" type="button">Abmelden</button>
+    </div>
+  </header>
+
+  <p id="banner" class="banner" hidden></p>
+
+  <main class="layout">
+    <section class="tasks" aria-labelledby="h-now">
+      <div class="list-head">
+        <h2 id="h-now" class="eyebrow">Heute &amp; die nächsten Tage</h2>
+        <span id="open-count" class="muted small"></span>
+      </div>
+      <div id="now" class="list"></div>
+      <button id="later-toggle" class="fold" type="button" aria-expanded="false" hidden></button>
+      <div id="later" class="list" hidden></div>
+      <button id="done-toggle" class="fold" type="button" aria-expanded="false" hidden></button>
+      <div id="done" class="list" hidden></div>
+    </section>
+
+    <aside class="side">
+      <section class="panel composer-panel" aria-labelledby="h-new">
+        <h2 id="h-new" class="eyebrow desk-only">Neu eintragen</h2>
+        <div id="composer" class="composer" data-mode="idle">
+          <div class="c-idle">
+            <div class="split">
+              <button id="rec-start" class="split-main" type="button"></button>
+              <span class="split-line" aria-hidden="true"></span>
+              <button id="type-start" class="split-side" type="button"></button>
+            </div>
+            <p id="rec-hint" class="muted small desk-only">Ruhig alles auf einmal erzählen. Die App macht einzelne Aufgaben daraus.</p>
+          </div>
+          <div class="c-rec">
+            <div class="rec-head">
+              <span class="rec-dot" aria-hidden="true"></span>
+              <span id="rec-label" class="rec-label">Ich höre zu …</span>
+              <span id="rec-time" class="rec-time">0:00</span>
+            </div>
+            <div class="rec-bars" aria-hidden="true"></div>
+            <div class="rec-actions">
+              <button id="rec-discard" class="btn danger-outline" type="button"></button>
+              <button id="rec-pause" class="btn dark-outline" type="button"></button>
+              <button id="rec-send" class="btn primary" type="button"></button>
+            </div>
+          </div>
+          <form id="type-form" class="c-type">
+            <label for="type-text">Was soll auf die Liste? Gern mehrere Dinge.</label>
+            <textarea id="type-text" rows="3" placeholder="z. B. Brot bestellen, Oma anrufen bis Freitag"></textarea>
+            <div class="row-actions">
+              <button id="type-cancel" class="btn secondary" type="button">Abbrechen</button>
+              <button class="btn primary" type="submit">Eintragen</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section id="import-panel" class="panel import-panel" aria-labelledby="h-doc">
+        <div class="sheet-head">
+          <h2 id="h-doc" class="eyebrow">Unterlage hinzufügen</h2>
+          <button id="close-import" class="icon-btn mobile-only" type="button" aria-label="Schließen"></button>
+        </div>
+        <p class="small soft">Die App erkennt den QR-Code und hängt ihn an die passende Aufgabe. Gibt es keine, legt sie eine neue an.</p>
+        <label id="drop" class="drop" for="file-input">
+          <span class="drop-icon"></span>
+          <span class="drop-title"><span class="desk-only">Screenshot hierher ziehen</span><span class="mobile-only">Screenshot auswählen</span></span>
+          <span class="muted small desk-only">oder klicken zum Auswählen</span>
+          <input id="file-input" type="file" accept="image/*,application/pdf" hidden>
+        </label>
+        <p id="import-status" class="import-status" hidden></p>
+        <div id="import-result" class="import-result" hidden></div>
+        <div class="mail-box">
+          <p class="strong small">Oder Mail weiterleiten an</p>
+          <div class="addr-row">
+            <code id="mail-address">–</code>
+            <button id="copy-address" class="btn secondary small-btn" type="button">Kopieren</button>
+          </div>
+          <p id="mail-note" class="muted small" hidden></p>
+        </div>
+        <div class="recent">
+          <p class="eyebrow small-eyebrow">Zuletzt zugeordnet</p>
+          <ul id="imports"></ul>
+        </div>
+      </section>
+
+      <section id="captures" class="panel captures" aria-labelledby="h-cap" hidden>
+        <h2 id="h-cap" class="eyebrow">Zuletzt eingesprochen</h2>
+        <div id="capture-body"></div>
+      </section>
+    </aside>
+  </main>
+  <footer class="foot mobile-only">
+    <button id="kitchen-m" class="chip" type="button" aria-pressed="false">Bildschirm anlassen</button>
+    <button id="logout-m" class="link small" type="button">Abmelden</button>
+  </footer>
+</div>
+
+<div id="backdrop" class="backdrop" hidden></div>
+
+<dialog id="qr-dialog" aria-labelledby="qr-cap">
+  <img id="qr-big" alt="QR-Code zum Scannen" width="320" height="320">
+  <p id="qr-cap"></p>
+  <div class="row-actions center-actions">
+    <a id="qr-original" class="btn secondary" target="_blank" rel="noopener">Original ansehen</a>
+    <form method="dialog"><button class="btn primary">Schließen</button></form>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

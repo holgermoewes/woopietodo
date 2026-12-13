@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anmelden – WoopieTodo</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#C25B42">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&amp;family=Fredoka:wght@500;600&amp;display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="login">
+  <div class="login-brand">
+    <div class="login-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#F8F5E8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4.5 4.5L19 7"/></svg></div>
+    <h1>WoopieTodo</h1>
+    <p>Alles, was euch im Kopf herumgeht.<br>An einem Ort.</p>
+  </div>
+  <form id="login-form" class="login-card">
+    <fieldset>
+      <legend>Wer bist du?</legend>
+      <div id="users" class="user-pick"></div>
+    </fieldset>
+    <label for="pw">Haushalts-Passwort</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <p id="err" class="error" role="alert"></p>
+    <button id="go" class="btn primary big" type="submit">Los geht’s</button>
+    <p class="muted small center">Du bleibst auf diesem Gerät ein Jahr angemeldet.</p>
+  </form>
+</main>
+<script type="module" src="/login.js"></script>
+</body>
+</html>

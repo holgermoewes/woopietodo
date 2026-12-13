@@ -1,0 +1,38 @@
+# Bauplan für Render: legt den Web-Service mit dauerhafter Festplatte an.
+services:
+  - type: web
+    # Interner Service-Name bei Render, bestimmt auch die Web-Adresse.
+    # Später bitte NICHT mehr ändern: Ein neuer Name legt einen zweiten
+    # Service mit leerer Festplatte an.
+    name: woopietodo
+    runtime: node
+    region: frankfurt
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    disk:
+      name: daten
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: TZ
+        value: Europe/Berlin
+      - key: USERS
+        value: Wookie,Püppi
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: APP_PASSWORD
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: MAILTRAP_API_TOKEN
+        sync: false
+      - key: ALLOWED_SENDERS
+        sync: false
+      - key: SENDER_NAMES
+        sync: false

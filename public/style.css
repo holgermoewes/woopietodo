@@ -875,32 +875,45 @@ body { overflow-x: clip; max-width: 100%; touch-action: pan-y pinch-zoom; }
 .imp-move-row select { min-height: 46px; border: 1.5px solid var(--line); border-radius: 12px; padding: 0 10px; background: #FFF; font-size: 16px; }
 .imp-dialog-body { text-align: left; }
 
-/* Fenster gleiten schnell herein */
-@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
-@keyframes sheet-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
-@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-.backdrop:not([hidden]) { animation: fade-in .18s ease-out; }
-@media (max-width: 899px) {
-  body.show-import .import-panel, body.show-captures .captures { animation: sheet-up .22s cubic-bezier(.2, .8, .2, 1); }
+/* Fenster und Abdunkeln: dauerhaft vorbereitet, nur Übergänge (kein Neuzeichnen, kein Flackern) */
+body::before { transform: translateZ(0); will-change: transform; }
+.backdrop {
+  display: block; opacity: 0; visibility: hidden; pointer-events: none;
+  transform: translateZ(0); will-change: opacity;
+  transition: opacity .2s ease, visibility 0s linear .2s;
 }
-@media (min-width: 900px) {
-  body.show-import .import-panel, body.show-captures .captures { animation: sheet-in .18s ease-out; }
-}
-@media (prefers-reduced-motion: reduce) {
-  body.show-import .import-panel, body.show-captures .captures, .backdrop:not([hidden]) { animation: none; }
-}
+.backdrop.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .2s ease, visibility 0s; }
 
-/* … und gleiten beim Schließen wieder hinunter */
-@keyframes sheet-down { from { transform: none; } to { transform: translateY(100%); } }
-@keyframes sheet-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(12px) scale(.98); } }
-@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
-.backdrop.out { animation: fade-out .19s ease-in forwards; }
+.import-panel.sheet, .captures.sheet {
+  display: flex !important; position: fixed; z-index: 70; overflow-y: auto;
+  box-shadow: 0 20px 50px rgba(44, 52, 64, 0.25);
+  visibility: hidden; will-change: transform;
+}
+.captures.sheet[hidden] { display: none !important; }
 @media (max-width: 899px) {
-  body.sheet-closing.show-import .import-panel, body.sheet-closing.show-captures .captures { animation: sheet-down .19s cubic-bezier(.4, 0, 1, 1) forwards; }
+  .import-panel.sheet, .captures.sheet {
+    left: 0; right: 0; bottom: 0; border-radius: 24px 24px 0 0; max-height: 88vh;
+    padding: 18px 18px max(24px, env(safe-area-inset-bottom));
+    transform: translate3d(0, 105%, 0);
+    transition: transform .19s cubic-bezier(.4, 0, 1, 1), visibility 0s linear .19s;
+  }
+  body.show-import .import-panel.sheet, body.show-captures .captures.sheet {
+    visibility: visible; transform: translate3d(0, 0, 0);
+    transition: transform .22s cubic-bezier(.2, .8, .2, 1), visibility 0s;
+  }
 }
 @media (min-width: 900px) {
-  body.sheet-closing.show-import .import-panel, body.sheet-closing.show-captures .captures { animation: sheet-out .16s ease-in forwards; }
+  .import-panel.sheet, .captures.sheet {
+    top: 24px; right: 24px; width: 420px; max-height: calc(100vh - 48px); border-radius: 22px;
+    opacity: 0; transform: translate3d(0, 12px, 0) scale(.98);
+    transition: opacity .16s ease-in, transform .16s ease-in, visibility 0s linear .16s;
+  }
+  body.show-import .import-panel.sheet, body.show-captures .captures.sheet {
+    visibility: visible; opacity: 1; transform: none;
+    transition: opacity .18s ease-out, transform .18s ease-out, visibility 0s;
+  }
+  .side { position: static; }
 }
 @media (prefers-reduced-motion: reduce) {
-  body.sheet-closing .import-panel, body.sheet-closing .captures, .backdrop.out { animation: none; }
+  .backdrop, .backdrop.on, .import-panel.sheet, .captures.sheet { transition: none !important; }
 }

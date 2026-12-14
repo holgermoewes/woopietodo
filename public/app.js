@@ -1021,7 +1021,7 @@ $('#sorted-close').addEventListener('click', hideSorted);
   let loading = false;
 
   const blocked = () => loading || window.scrollY > 0 || Boolean(edit)
-    || document.body.classList.contains('show-import') || !$('#backdrop').hidden
+    || document.body.classList.contains('show-import') || backdropOn()
     || document.querySelector('dialog[open]') || ['rec', 'paused', 'sending'].includes($('#composer').dataset.mode);
 
   const place = (y, opacity) => {
@@ -1350,35 +1350,21 @@ async function checkMail(btn) {
 $('#mail-check').addEventListener('click', (e) => checkMail(e.currentTarget));
 $('#mail-check-2').addEventListener('click', (e) => checkMail(e.currentTarget));
 
+// Abdunkeln und Fenster bleiben immer vorbereitet und werden nur ein- und ausgeblendet
+// bzw. verschoben. So muss Safari den Hintergrund nicht neu zeichnen (kein Flackern).
 function setBackdrop(on) {
-  $('#backdrop').hidden = !on;
+  $('#backdrop').classList.toggle('on', on);
 }
-// Unterlage und „Zuletzt eingesprochen“ öffnen sich als Fenster (Handy: von unten).
-let sheetTimer = null;
+const backdropOn = () => $('#backdrop').classList.contains('on');
 function openSheet(which) {
   closeMenu();
-  clearTimeout(sheetTimer);
-  document.body.classList.remove('show-import', 'show-captures', 'sheet-closing');
-  $('#backdrop').classList.remove('out');
+  document.body.classList.remove('show-import', 'show-captures');
   document.body.classList.add(`show-${which}`);
   setBackdrop(true);
 }
-// Beim Schließen gleitet das Fenster wieder hinunter, erst danach wird es ausgeblendet.
 function closeSheets() {
-  const body = document.body;
-  if (!body.classList.contains('show-import') && !body.classList.contains('show-captures')) {
-    if (!edit) setBackdrop(false);
-    return;
-  }
-  const quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  body.classList.add('sheet-closing');
-  if (!edit) $('#backdrop').classList.add('out');
-  clearTimeout(sheetTimer);
-  sheetTimer = setTimeout(() => {
-    body.classList.remove('show-import', 'show-captures', 'sheet-closing');
-    $('#backdrop').classList.remove('out');
-    if (!edit) setBackdrop(false);
-  }, quick ? 0 : 190);
+  document.body.classList.remove('show-import', 'show-captures');
+  if (!edit) setBackdrop(false);
 }
 const openImport = () => openSheet('import');
 const closeImport = closeSheets;

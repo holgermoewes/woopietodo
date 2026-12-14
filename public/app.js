@@ -732,7 +732,7 @@ function tileEl(it) {
   },
   h('span', { class: 'tick', 'aria-hidden': 'true', html: CHECK_SVG }),
   h('span', { class: 'nm' }, it.name),
-  it.qty ? h('span', { class: 'qty' }, it.qty) : null);
+  it.qty ? h('span', { class: 'qty' }, it.qty.replace(/× /g, '×\u00a0')) : null);
   pressable(el, () => checkTile(it, el), () => openItem(it));
   return el;
 }

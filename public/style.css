@@ -918,12 +918,12 @@ body::before { transform: translateZ(0); will-change: transform; }
   .backdrop, .backdrop.on, .import-panel.sheet, .captures.sheet { transition: none !important; }
 }
 
-/* Der Streifen mit Uhrzeit und Dynamic Island: Safari färbt ihn nach der Farbe ganz oben
-   und zieht dabei verzögert nach. Eine feste helle Kante oben hält ihn ruhig. */
-.top-cap { display: none; }
+/* Der Streifen mit Uhrzeit und Dynamic Island: Safari färbt ihn nach dem, was ganz oben liegt,
+   und zieht dabei verzögert nach. Deshalb ist die Abdunkelung auf dem Handy oben durchsichtig
+   und wird erst nach unten hin dunkel – oben bleibt es hell, nichts flackert. */
 @media (max-width: 899px) {
-  .top-cap {
-    display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 80; pointer-events: none;
-    height: max(env(safe-area-inset-top), 1px); background: #F5F2EA; transform: translateZ(0);
+  .backdrop {
+    background-color: transparent;
+    background-image: linear-gradient(180deg, rgba(44, 52, 64, 0) 0, rgba(44, 52, 64, 0) 24px, rgba(44, 52, 64, 0.45) 150px, rgba(44, 52, 64, 0.45) 100%);
   }
 }

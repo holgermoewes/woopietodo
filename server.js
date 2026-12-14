@@ -14,6 +14,7 @@ import { processCapture, resumePending, createTask, retryCapture } from './lib/p
 import { handleUpload, moveAttachment, removeAttachment, findAttachment, reassignImport } from './lib/docs.js';
 import { ensureMailtrapSetup, mailStatus, verifySignature, processEvent, checkInbox, WEBHOOK_PATH } from './lib/mailtrap.js';
 import { seedIfEmpty } from './lib/seed.js';
+import { shopState, addItems, checkItem, undoItem, updateItem, deleteItem, clearGot, findItem, migrateShoppingTasks } from './lib/shop.js';
 import { logKeyStatus } from './lib/keys.js';
 import { berlinToday, isIsoDate } from './lib/dates.js';
 
@@ -124,6 +125,7 @@ function publicCapture(cap) {
     note: cap.note || null, transcript: cap.transcript || null, hasAudio: Boolean(cap.audioFile),
     canRetry: cap.status === 'error',
     taskTitles: (cap.taskIds || []).map((id) => tasks.find((t) => t.id === id)?.title).filter(Boolean),
+    sorted: cap.sorted || null,
   };
 }
 
@@ -142,6 +144,7 @@ app.get('/api/state', (req, res) => {
     tasks: db.tasks.filter((t) => !t.done || Date.parse(t.doneAt) > weekAgo).map(publicTask),
     captures: db.captures.slice(-6).reverse().map(publicCapture),
     imports: db.imports.slice(0, 6),
+    shop: shopState(),
   });
 });
 
@@ -245,6 +248,51 @@ app.delete('/api/tasks/:id', (req, res) => {
   res.json({ ok: true });
 });
 
+// --- Einkaufsliste ---------------------------------------------------------
+// Alle Aktionen vertragen Wiederholung: Das Handy schickt sie nach, wenn es im
+// Laden kurz kein Netz hatte.
+
+const isUuid = (v) => typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v);
+
+app.post('/api/shop/items', (req, res) => {
+  const list = Array.isArray(req.body?.items) ? req.body.items.slice(0, 50) : [];
+  const fresh = list.filter((x) => !(isUuid(x?.id) && findItem(x.id)));
+  const r = addItems(fresh.map((x) => ({ name: x?.name, qty: x?.qty, sec: x?.sec, id: isUuid(x?.id) ? x.id : null })), { user: req.user });
+  save();
+  res.json({ added: r.added.map((x) => x.id), merged: r.merged.map((x) => x.name) });
+});
+
+app.post('/api/shop/items/:id/check', (req, res) => {
+  const ok = checkItem(req.params.id, req.user);
+  save();
+  res.json({ ok });
+});
+
+app.post('/api/shop/items/:id/undo', (req, res) => {
+  const ok = undoItem(req.params.id);
+  save();
+  res.json({ ok });
+});
+
+app.patch('/api/shop/items/:id', (req, res) => {
+  const item = updateItem(req.params.id, req.body || {});
+  if (!item) return res.json({ ok: false });
+  save();
+  res.json({ ok: true, item });
+});
+
+app.delete('/api/shop/items/:id', (req, res) => {
+  const ok = deleteItem(req.params.id);
+  save();
+  res.json({ ok });
+});
+
+app.post('/api/shop/clear', (req, res) => {
+  const n = clearGot();
+  save();
+  res.json({ cleared: n });
+});
+
 // --- Unterlagen ------------------------------------------------------------
 
 const UPLOAD_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/heic', 'image/heif', 'application/pdf']);
@@ -315,6 +363,7 @@ app.get('/api/qr.svg', async (req, res) => {
 app.use(express.static(PUBLIC, { index: 'index.html' }));
 
 seedIfEmpty();
+migrateShoppingTasks();
 
 app.listen(PORT, () => {
   console.log(`WoopieTodo läuft auf Port ${PORT}`);

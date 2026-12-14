@@ -9,6 +9,7 @@ const flashIds = new Set();
 const celebrating = new Set();
 let edit = null; // { id, title, due, assignee, note, removeAtt:Set, confirmDelete }
 const knownCaptureStatus = new Map();
+const mineSent = new Set(); // eigene Eingaben, deren Ergebnis gleich gezeigt werden soll
 
 // ---------- Helfer ----------
 
@@ -27,15 +28,24 @@ function h(tag, attrs, ...kids) {
   }
   return el;
 }
+/** Wie replaceChildren, lässt aber leere Teile (null, false) weg. */
+const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 const svg = (markup, cls) => h('span', { class: cls || 'ico', html: markup, 'aria-hidden': 'true' });
 
 async function api(url, { method = 'GET', json, body, headers = {} } = {}) {
-  const res = await fetch(url, {
-    method,
-    credentials: 'same-origin',
-    headers: json ? { 'content-type': 'application/json', ...headers } : headers,
-    body: json ? JSON.stringify(json) : body,
-  });
+  let res;
+  try {
+    res = await fetch(url, {
+      method,
+      credentials: 'same-origin',
+      headers: json ? { 'content-type': 'application/json', ...headers } : headers,
+      body: json ? JSON.stringify(json) : body,
+      // Schwaches Netz (z. B. im Supermarkt): lieber abbrechen und später nachholen als hängen.
+      signal: AbortSignal.timeout ? AbortSignal.timeout(body instanceof Blob ? 180000 : 12000) : undefined,
+    });
+  } catch {
+    throw Object.assign(new Error('Keine Verbindung.'), { network: true });
+  }
   if (res.status === 401) {
     location.href = '/login';
     throw new Error('Bitte anmelden.');
@@ -392,8 +402,8 @@ function greeting() {
 }
 
 function isBusy() {
-  return Boolean(edit) || celebrating.size > 0 || ['type-text'].includes(document.activeElement?.id)
-    || document.activeElement?.tagName === 'SELECT';
+  return Boolean(edit) || celebrating.size > 0 || yay.size > 0 || pressing || $('#item-dialog').open
+    || ['type-text'].includes(document.activeElement?.id) || document.activeElement?.tagName === 'SELECT';
 }
 
 function render(force = false) {
@@ -410,8 +420,14 @@ function render(force = false) {
   const problems = [];
   if (missing.length) problems.push(`Noch nicht eingerichtet: ${missing.join(' · ')}.`);
   if (state.ai.claude && state.ai.claudeError) problems.push(`Claude funktioniert gerade nicht: ${state.ai.claudeError}`);
-  $('#banner').hidden = !problems.length;
-  $('#banner').textContent = `${problems.join(' ')} Die App funktioniert, nur einfacher.`;
+  const banner = $('#banner');
+  if (offline) {
+    banner.hidden = false;
+    banner.textContent = 'Gerade keine Verbindung. Abhaken klappt trotzdem, die App holt es nach.';
+  } else {
+    banner.hidden = !problems.length;
+    banner.textContent = `${problems.join(' ')} Die App funktioniert, nur einfacher.`;
+  }
 
   const horizon = addDays(state.today, 7);
   const open = state.tasks.filter((t) => !t.done || celebrating.has(t.id));
@@ -442,6 +458,8 @@ function render(force = false) {
   renderMail();
   renderImports();
   renderCaptures();
+  renderTabs();
+  if (tab === 'shop') renderShop();
 }
 
 function renderMail() {
@@ -495,11 +513,13 @@ function renderCaptures() {
   let title;
   if (c.status === 'processing') title = h('p', { class: 'cap-title' }, h('span', { class: 'spinner' }), 'Wird sortiert …');
   else if (c.status === 'error') title = h('p', { class: 'cap-title' }, 'Gespeichert, nicht sortiert');
-  else title = h('p', { class: 'cap-title' }, `${c.taskTitles.length} ${c.taskTitles.length === 1 ? 'Aufgabe' : 'Aufgaben'} notiert`);
-  body.replaceChildren(
+  else title = h('p', { class: 'cap-title' }, sortedSummary(c));
+  const bought = c.sorted ? [...c.sorted.added, ...c.sorted.merged] : [];
+  fill(body, 
     title,
     h('p', { class: 'muted small' }, userIcon(c.user), ` ${c.user} · ${fmtWhen(c.createdAt)}`),
     c.taskTitles.length ? h('ol', null, c.taskTitles.map((t) => h('li', null, t))) : null,
+    bought.length ? h('p', { class: 'small soft' }, h('b', null, 'Einkauf: '), bought.join(', ')) : null,
     c.note ? h('p', { class: 'cap-note' }, c.note) : null,
     c.hasAudio ? h('audio', { controls: true, preload: 'none', src: `/api/audio/${c.id}`, 'aria-label': 'Originalaufnahme' }) : null,
     c.transcript && c.kind === 'audio' ? h('details', null, h('summary', { class: 'small' }, 'Was verstanden wurde'), h('p', { class: 'small soft' }, c.transcript)) : null,
@@ -516,8 +536,11 @@ function renderCaptures() {
   // kleine Bestätigung, wenn eine Eingabe fertig sortiert ist
   for (const cap of state.captures) {
     const before = knownCaptureStatus.get(cap.id);
-    if (before === 'processing' && cap.status === 'done') {
-      toast(`${cap.taskTitles.length} ${cap.taskTitles.length === 1 ? 'Aufgabe' : 'Aufgaben'} notiert.`);
+    const mine = mineSent.has(cap.id);
+    if (cap.status !== 'processing') mineSent.delete(cap.id);
+    if (cap.status === 'done' && (before === 'processing' || (mine && before !== 'done'))) {
+      if (cap.user === state.me && cap.sorted) showSorted(cap);
+      else toast(`${sortedSummary(cap)}.`);
       for (const title of cap.taskTitles) {
         const t = state.tasks.find((x) => x.title === title && !x.done);
         if (t) flash(t.id);
@@ -529,18 +552,399 @@ function renderCaptures() {
 
 async function refresh(force = false, silent = false) {
   clearTimeout(pollTimer);
+  await flushQueue();
   try {
-    state = await api('/api/state');
+    const fresh = await api('/api/state');
+    for (const op of queue) applyOp(fresh.shop, op); // noch nicht Abgeschicktes obendrauf
+    state = fresh;
+    if (!queue.length) setOffline(false);
+    cacheState();
     if (!silent) render(force);
   } catch (err) {
-    if (!/anmelden/.test(err.message)) {
+    if (err.network) {
+      setOffline(true);
+      if (!state) { state = cachedState(); if (state) render(true); }
+      else if (!silent) render(force);
+    } else if (!/anmelden/.test(err.message)) {
       $('#banner').hidden = false;
-      $('#banner').textContent = 'Keine Verbindung zum Server. Ich versuche es gleich wieder.';
+      $('#banner').textContent = 'Der Server hat gerade ein Problem. Ich versuche es gleich wieder.';
     }
   }
   const busy = state?.captures.some((c) => c.status === 'processing') || (state?.mail.enabled && !state?.mail.ready && !state?.mail.error);
-  pollTimer = setTimeout(() => refresh(), busy ? 2000 : 15000);
+  const shopping = tab === 'shop' && document.visibilityState === 'visible';
+  pollTimer = setTimeout(() => refresh(), busy ? 2000 : offline ? 8000 : shopping ? 5000 : 15000);
 }
+
+// ---------- Einkaufsliste ----------
+
+const store = {
+  get(key, fallback = null) { try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* voll oder gesperrt */ } },
+};
+let tab = store.get('wt-tab', 'todo') === 'shop' ? 'shop' : 'todo';
+let offline = false;
+let pressing = false;
+const yay = new Set();
+const flashItems = new Set();
+const knownItems = new Set();
+let itemsSeenOnce = false;
+let arrivedId = null;
+let queue = store.get('wt-queue', []);
+if (!Array.isArray(queue)) queue = [];
+const seen = { shop: store.get('wt-seen-shop'), todo: store.get('wt-seen-todo') };
+const nowIso = () => new Date().toISOString();
+if (!seen.shop) seen.shop = nowIso();
+if (!seen.todo) seen.todo = nowIso();
+
+const CHECK_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+const TILE_CONFETTI = [[-30, -10, '#F6C77D'], [-20, -28, '#93AFA3'], [0, -34, '#C25B42'], [20, -28, '#45596E'],
+  [30, -10, '#F6C77D'], [24, 18, '#D3907A'], [-24, 18, '#45596E'], [0, 26, '#93AFA3']];
+const newUuid = () => (crypto.randomUUID ? crypto.randomUUID()
+  : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+function cacheState() { store.set('wt-state', state); }
+function cachedState() { return store.get('wt-state'); }
+
+function setOffline(on) {
+  if (offline === on) return;
+  offline = on;
+  $('#offline').hidden = !on;
+  if (state) render(true);
+}
+
+// Jede Änderung wird sofort angezeigt und in eine Warteschlange gelegt.
+// Ohne Netz bleibt sie dort, bis das Handy wieder Verbindung hat.
+function applyOp(shop, op) {
+  if (!shop) return;
+  const all = () => [...shop.items, ...shop.got];
+  if (op.type === 'check') {
+    const i = shop.items.findIndex((x) => x.id === op.id);
+    if (i >= 0) { const [it] = shop.items.splice(i, 1); shop.got.unshift({ ...it, gotAt: op.at }); }
+  } else if (op.type === 'undo') {
+    const i = shop.got.findIndex((x) => x.id === op.id);
+    if (i >= 0) { const [it] = shop.got.splice(i, 1); shop.items.push(it); }
+  } else if (op.type === 'add') {
+    for (const it of op.items) {
+      if (all().some((x) => x.id === it.id) || shop.items.some((x) => sameName(x.name, it.name))) continue;
+      shop.items.push({ ...it, addedBy: state?.me, addedAt: op.at });
+    }
+    shop.suggestions = (shop.suggestions || []).filter((sg) => !op.items.some((it) => sameName(it.name, sg.name)));
+  } else if (op.type === 'patch') {
+    const it = all().find((x) => x.id === op.id);
+    if (it) Object.assign(it, op.changes);
+  } else if (op.type === 'delete') {
+    shop.items = shop.items.filter((x) => x.id !== op.id);
+    shop.got = shop.got.filter((x) => x.id !== op.id);
+  } else if (op.type === 'clear') {
+    shop.got = [];
+  }
+}
+
+function opRequest(op) {
+  const base = `/api/shop/items/${op.id}`;
+  switch (op.type) {
+    case 'check': return [`${base}/check`, { method: 'POST' }];
+    case 'undo': return [`${base}/undo`, { method: 'POST' }];
+    case 'add': return ['/api/shop/items', { method: 'POST', json: { items: op.items } }];
+    case 'patch': return [base, { method: 'PATCH', json: op.changes }];
+    case 'delete': return [base, { method: 'DELETE' }];
+    default: return ['/api/shop/clear', { method: 'POST' }];
+  }
+}
+
+let flushing = null;
+function flushQueue() {
+  if (flushing) return flushing;
+  flushing = (async () => {
+    while (queue.length) {
+      const op = queue[0];
+      try {
+        const [url, opts] = opRequest(op);
+        await api(url, opts);
+      } catch (err) {
+        if (err.network) { setOffline(true); return false; }
+        console.warn('Einkaufsliste: Aktion verworfen', op, err.message);
+      }
+      queue.shift();
+      store.set('wt-queue', queue);
+    }
+    return true;
+  })().finally(() => { flushing = null; });
+  return flushing;
+}
+
+function shopDo(op) {
+  op.at = nowIso();
+  applyOp(state.shop, op);
+  queue.push(op);
+  store.set('wt-queue', queue);
+  cacheState();
+  flushQueue().then((ok) => { if (ok && !queue.length) setOffline(false); });
+}
+
+// Kurz tippen = abhaken, lange drücken (oder Rechtsklick) = ändern.
+function pressable(el, onTap, onLong) {
+  let timer = null;
+  let long = false;
+  let sx = 0;
+  let sy = 0;
+  const cancel = () => { clearTimeout(timer); timer = null; pressing = false; };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    long = false;
+    sx = e.clientX; sy = e.clientY;
+    pressing = true;
+    timer = setTimeout(() => {
+      timer = null; long = true; pressing = false;
+      if (navigator.vibrate) navigator.vibrate(15);
+      onLong();
+    }, 500);
+  });
+  el.addEventListener('pointermove', (e) => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel(); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { if (timer) cancel(); });
+  el.addEventListener('click', (e) => {
+    if (long) { long = false; e.preventDefault(); return; }
+    onTap();
+  });
+  el.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (long) return;
+    cancel();
+    long = true;
+    onLong();
+  });
+}
+
+function sortedItems() {
+  const order = state.shop.sections.map((x) => x.key);
+  const rank = (k) => { const i = order.indexOf(k); return i < 0 ? order.length : i; };
+  return state.shop.items.slice().sort((a, b) => rank(a.sec) - rank(b.sec) || String(a.addedAt || '').localeCompare(String(b.addedAt || '')));
+}
+
+function tileEl(it) {
+  const cls = ['tile'];
+  if (yay.has(it.id)) cls.push('yay');
+  if (flashItems.has(it.id)) cls.push('flash');
+  const el = h('button', {
+    class: cls.join(' '), type: 'button', 'data-id': it.id,
+    'aria-label': `${it.name}${it.qty ? `, ${it.qty}` : ''}. Antippen zum Abhaken, lange drücken zum Ändern.`,
+  },
+  h('span', { class: 'tick', 'aria-hidden': 'true', html: CHECK_SVG }),
+  h('span', { class: 'nm' }, it.name),
+  it.qty ? h('span', { class: 'qty' }, it.qty) : null);
+  pressable(el, () => checkTile(it, el), () => openItem(it));
+  return el;
+}
+
+function gotTileEl(it) {
+  const el = h('button', {
+    class: `tile${it.id === arrivedId ? ' arrive' : ''}`, type: 'button',
+    'aria-label': `${it.name} ist im Wagen. Antippen holt es zurück auf die Liste.`,
+  }, svg(CHECK_SVG.replace('width="13" height="13"', 'width="16" height="16"')), h('span', { class: 'nm' }, it.name));
+  pressable(el, () => undoTile(it), () => openItem(it));
+  return el;
+}
+
+function checkTile(it, el) {
+  if (yay.has(it.id)) return;
+  yay.add(it.id);
+  tusch();
+  for (const [dx, dy, color] of TILE_CONFETTI) {
+    el.append(h('span', { class: 'cf', style: `--dx:${dx}px;--dy:${dy}px;background:${color}` }));
+  }
+  el.classList.add('yay');
+  setTimeout(() => el.classList.add('gone'), 480);
+  setTimeout(() => {
+    yay.delete(it.id);
+    el.remove(); // die anderen Kacheln rücken nach
+    arrivedId = it.id;
+    shopDo({ type: 'check', id: it.id });
+    renderGot();
+    renderShopCounts();
+    if (!yay.size) renderTabs();
+  }, 640);
+}
+
+function undoTile(it) {
+  flashItems.add(it.id);
+  setTimeout(() => flashItems.delete(it.id), 1700);
+  shopDo({ type: 'undo', id: it.id });
+  renderShop();
+}
+
+function fitNames(root) {
+  // Name in höchstens zwei Zeilen: sonst Schrift schrittweise kleiner (bis 11 px).
+  for (const nm of root.querySelectorAll('.nm')) {
+    nm.style.fontSize = '';
+    const base = parseFloat(getComputedStyle(nm).fontSize) || 15;
+    nm.classList.add('measure');
+    let fit = 0;
+    for (let size = base; size >= 11; size -= 1) {
+      nm.style.fontSize = `${size}px`;
+      if (nm.scrollHeight <= size * 1.18 * 2 + 2 && nm.scrollWidth <= nm.clientWidth) { fit = size; break; }
+    }
+    nm.classList.remove('measure');
+    nm.style.fontSize = fit ? `${fit}px` : '';
+  }
+}
+
+function renderShopCounts() {
+  const open = state.shop.items.length;
+  const got = state.shop.got.length;
+  $('#shop-line').replaceChildren(h('b', null, `${open} offen`), ` · ${got} im Wagen`);
+  $('#shop-count').textContent = open;
+  $('#shop-empty').hidden = open > 0;
+}
+
+function renderGot() {
+  const got = state.shop.got;
+  $('#got').hidden = !got.length;
+  $('#got-count').textContent = got.length;
+  $('#got-grid').replaceChildren(...got.map(gotTileEl));
+  arrivedId = null;
+}
+
+function renderShop() {
+  const sh = state.shop;
+  for (const it of [...sh.items, ...sh.got]) {
+    if (itemsSeenOnce && !knownItems.has(it.id) && sh.items.includes(it)) {
+      flashItems.add(it.id);
+      setTimeout(() => flashItems.delete(it.id), 1700);
+    }
+    knownItems.add(it.id);
+  }
+  itemsSeenOnce = true;
+  const grid = $('#shop-grid');
+  grid.replaceChildren(...sortedItems().map(tileEl));
+  fitNames(grid);
+  renderShopCounts();
+  renderGot();
+  const sugg = (sh.suggestions || []).slice(0, 8);
+  $('#suggest').hidden = !sugg.length;
+  $('#suggest-list').replaceChildren(...sugg.map((sg) => h('button', {
+    type: 'button', onclick: () => {
+      const id = newUuid();
+      flashItems.add(id);
+      setTimeout(() => flashItems.delete(id), 1700);
+      shopDo({ type: 'add', items: [{ id, name: sg.name, qty: sg.qty || '', sec: sg.sec }] });
+      renderShop();
+    },
+  }, `+ ${sg.name}`)));
+}
+
+function renderTabs() {
+  if (!state) return;
+  const openTasks = state.tasks.filter((t) => !t.done);
+  seen[tab] = nowIso();
+  store.set(`wt-seen-${tab}`, seen[tab]);
+  const newShop = tab === 'shop' ? 0 : state.shop.items.filter((x) => String(x.addedAt) > seen.shop).length;
+  const newTodo = tab === 'todo' ? 0 : openTasks.filter((t) => String(t.createdAt) > seen.todo).length;
+  $('#todo-count').textContent = openTasks.length;
+  $('#shop-count').textContent = state.shop.items.length;
+  const tb = $('#todo-badge');
+  tb.hidden = !newTodo;
+  tb.textContent = `+${newTodo}`;
+  const sb = $('#shop-badge');
+  sb.hidden = !newShop;
+  sb.textContent = `+${newShop}`;
+}
+
+function setTab(next, initial = false) {
+  tab = next;
+  store.set('wt-tab', tab);
+  $('#tab-todo').setAttribute('aria-pressed', String(tab === 'todo'));
+  $('#tab-shop').setAttribute('aria-pressed', String(tab === 'shop'));
+  $('#view-todo').hidden = tab !== 'todo';
+  $('#view-shop').hidden = tab !== 'shop';
+  $('#type-text').placeholder = tab === 'shop'
+    ? 'z. B. 600 g Hühnchen, 2 Paprika, Milch, Oma anrufen'
+    : 'z. B. Brot bestellen, Oma anrufen bis Freitag';
+  if (!initial) {
+    applyKitchen();
+    if (state) render(true);
+    refresh(false, true);
+  }
+}
+if (document.fonts?.ready) document.fonts.ready.then(() => { if (tab === 'shop') fitNames($('#shop-grid')); });
+$('#tab-todo').addEventListener('click', () => setTab('todo'));
+$('#tab-shop').addEventListener('click', () => setTab('shop'));
+$('#got-clear').addEventListener('click', () => {
+  const n = state.shop.got.length;
+  shopDo({ type: 'clear' });
+  renderShop();
+  toast(n === 1 ? '1 Sache aus dem Wagen geräumt.' : `${n} Sachen aus dem Wagen geräumt.`);
+  setTimeout(() => refresh(true), 800); // Vorschläge vom Server holen
+});
+
+// Produkt ändern oder löschen
+let editing = null;
+function openItem(it) {
+  editing = { id: it.id, confirm: false };
+  $('#item-name').value = it.name;
+  $('#item-qty').value = it.qty || '';
+  $('#item-sec').replaceChildren(...state.shop.sections.map((sec) => h('option', { value: sec.key, selected: sec.key === it.sec }, sec.name)));
+  $('#item-delete').textContent = 'Löschen';
+  $('#item-dialog').showModal();
+}
+$('#item-cancel').addEventListener('click', () => $('#item-dialog').close());
+$('#item-delete').addEventListener('click', () => {
+  if (!editing) return;
+  if (!editing.confirm) { editing.confirm = true; $('#item-delete').textContent = 'Wirklich löschen?'; return; }
+  shopDo({ type: 'delete', id: editing.id });
+  $('#item-dialog').close();
+  renderShop();
+  toast('Gelöscht.');
+});
+$('#item-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!editing) return;
+  const name = $('#item-name').value.trim();
+  if (!name) return;
+  const changes = { name: name.charAt(0).toUpperCase() + name.slice(1), qty: $('#item-qty').value.trim(), sec: $('#item-sec').value };
+  shopDo({ type: 'patch', id: editing.id, changes });
+  $('#item-dialog').close();
+  renderShop();
+  toast('Gespeichert.');
+});
+$('#item-dialog').addEventListener('close', () => { editing = null; });
+
+// Übersicht nach dem Einsprechen: was landete wo?
+function sortedSummary(c) {
+  const s = c.sorted;
+  if (!s) return `${c.taskTitles.length} ${c.taskTitles.length === 1 ? 'Aufgabe' : 'Aufgaben'} notiert`;
+  const parts = [];
+  if (s.tasks.length) parts.push(`${s.tasks.length} ${s.tasks.length === 1 ? 'Aufgabe' : 'Aufgaben'}`);
+  const shopN = s.added.length + s.merged.length;
+  if (shopN) parts.push(`${shopN} ${shopN === 1 ? 'Einkauf' : 'Einkäufe'}`);
+  return parts.length ? `${parts.join(' und ')} notiert` : 'Nichts erkannt';
+}
+let sortedTimer = null;
+function showSorted(cap) {
+  const s = cap.sorted;
+  const body = $('#sorted-body');
+  const group = (title, chips) => h('div', { class: 'sorted-group' }, h('p', { class: 'eyebrow small-eyebrow' }, title), h('div', { class: 'sorted-chips' }, chips));
+  fill(body, 
+    s.added.length || s.merged.length ? group('Einkauf', [
+      ...s.added.map((x) => h('span', { class: 'chip-shop' }, `+ ${x}`)),
+      s.merged.length ? h('span', { class: 'chip-same' }, `Stand schon drauf: ${s.merged.join(', ')}`) : null,
+    ]) : null,
+    s.tasks.length ? group('Aufgaben', s.tasks.map((x) => h('span', { class: 'chip-task' }, `+ ${x}`))) : null,
+  );
+  const other = tab === 'shop' ? 'todo' : 'shop';
+  const hasOther = other === 'shop' ? s.added.length + s.merged.length > 0 : s.tasks.length > 0;
+  const btn = $('#sorted-other');
+  btn.hidden = !hasOther;
+  btn.textContent = other === 'shop' ? 'Zur Einkaufsliste' : 'Zu den Aufgaben';
+  btn.onclick = () => { hideSorted(); setTab(other); };
+  $('#sorted').hidden = false;
+  $('#toast').classList.remove('show');
+  clearTimeout(sortedTimer);
+  sortedTimer = setTimeout(hideSorted, 15000);
+}
+function hideSorted() { $('#sorted').hidden = true; clearTimeout(sortedTimer); }
+$('#sorted-ok').addEventListener('click', hideSorted);
+$('#sorted-close').addEventListener('click', hideSorted);
 
 // ---------- Zum Aktualisieren nach unten ziehen ----------
 
@@ -712,11 +1116,12 @@ async function sendRecording() {
   setMode('sending');
   for (let i = 0; i < 3; i++) {
     try {
-      await api('/api/capture/audio', {
+      const r = await api('/api/capture/audio', {
         method: 'POST',
         body: pendingUpload.blob,
         headers: { 'content-type': pendingUpload.blob.type.split(';')[0] || 'audio/webm', 'x-duration': String(pendingUpload.secs) },
       });
+      if (r?.id) mineSent.add(r.id);
       pendingUpload = null;
       setMode('idle');
       toast('Angekommen. Wird gerade sortiert …');
@@ -760,7 +1165,8 @@ $('#type-form').addEventListener('submit', async (e) => {
   const text = field.value.trim();
   if (!text) return;
   try {
-    await api('/api/capture/text', { method: 'POST', json: { text } });
+    const r = await api('/api/capture/text', { method: 'POST', json: { text } });
+    if (r?.id) mineSent.add(r.id);
     field.value = '';
     field.blur();
     setMode('idle');
@@ -834,7 +1240,7 @@ function showImportResult(r) {
         } catch (err) { toast(err.message); }
       },
     }, 'Verschieben'));
-  box.replaceChildren(
+  fill(box, 
     h('p', { class: 'title' }, r.qr ? 'QR-Code erkannt' : 'Unterlage gespeichert'),
     h('p', { class: 'small' }, r.created ? `Neue Aufgabe angelegt: „${r.taskTitle}“` : `Zugeordnet zu „${r.taskTitle}“`),
     r.aiError ? h('p', { class: 'small imp-error' }, `Ohne KI zugeordnet: ${r.aiError}`) : null,
@@ -912,9 +1318,13 @@ async function applyKitchen() {
   const on = kitchenOn();
   document.body.classList.toggle('kitchen', on);
   for (const b of [$('#kitchen'), $('#kitchen-m')]) b.setAttribute('aria-pressed', String(on));
-  if (on && 'wakeLock' in navigator && document.visibilityState === 'visible') {
-    try { wakeLock = await navigator.wakeLock.request('screen'); } catch { /* nicht überall erlaubt */ }
-  } else if (!on && wakeLock) {
+  // Im Einkauf-Reiter bleibt der Bildschirm ebenfalls an.
+  const want = on || tab === 'shop';
+  if (want && 'wakeLock' in navigator && document.visibilityState === 'visible') {
+    if (!wakeLock || wakeLock.released) {
+      try { wakeLock = await navigator.wakeLock.request('screen'); } catch { /* nicht überall erlaubt */ }
+    }
+  } else if (!want && wakeLock) {
     wakeLock.release(); wakeLock = null;
   }
 }
@@ -940,5 +1350,8 @@ async function logout() {
 $('#logout').addEventListener('click', logout);
 $('#logout-m').addEventListener('click', logout);
 
+setTab(tab, true);
 applyKitchen();
 refresh(true);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+window.addEventListener('online', () => refresh(true));

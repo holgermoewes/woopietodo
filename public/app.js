@@ -96,7 +96,8 @@ function dueInfo(due) {
   if (due === t) return { text: 'heute', urgent: true };
   if (due === addDays(t, 1)) return { text: 'morgen', urgent: true };
   const n = daysBetween(t, due);
-  return { text: n <= 6 ? fmtDay(due) : `${fmtDay(due)}`, urgent: n <= 2 };
+  // Rot nur für Überfälliges, heute und morgen; diese Woche reicht der Wochentag.
+  return { text: n <= 6 ? fmtDay(due).split(',')[0] : fmtDay(due), urgent: false };
 }
 function quickDates() {
   const t = state.today;
@@ -207,14 +208,16 @@ function attachmentBlock(att) {
 }
 
 function metaLine(t) {
-  const meta = h('span', { class: 'meta' }, userIcon(t.createdBy), t.createdBy);
+  // Zweite Zeile nur, wenn es etwas zu sagen gibt: Frist, wer übernimmt, wer erledigt hat.
+  const parts = [];
   if (t.done) {
-    meta.append(` · erledigt von ${t.doneBy || '?'}`);
+    parts.push(h('span', null, `erledigt von ${t.doneBy || '?'}`));
   } else if (t.due) {
     const d = dueInfo(t.due);
-    meta.append(h('span', { class: d.urgent ? 'urgent' : null }, ` · ${d.text}`));
+    parts.push(h('span', { class: d.urgent ? 'urgent' : null }, d.text));
   }
-  return meta;
+  if (!t.done && t.assignee) parts.push(h('span', { class: 'who-pill' }, userIcon(t.assignee), `${t.assignee} übernimmt`));
+  return parts.length ? h('span', { class: 'meta' }, parts) : null;
 }
 
 function taskEl(t) {
@@ -238,14 +241,14 @@ function taskEl(t) {
     },
   }, h('span', { class: 'ttl' }, t.title), metaLine(t));
   const row = h('div', { class: 'row' }, check, main);
-  if (t.attachments.some((a) => a.qr)) row.append(h('span', { class: 'badge', 'aria-label': 'Mit QR-Code', html: ICON.qr }));
-  else if (t.attachments.length) row.append(h('span', { class: 'badge', 'aria-label': 'Mit Unterlage', html: ICON.clip }));
-  if (t.assignee) row.append(h('span', { 'aria-label': `${t.assignee} übernimmt`, html: avatar(t.assignee, state.users, 28), class: 'av-wrap' }));
+  if (t.attachments.some((a) => a.qr)) row.append(h('span', { class: 'badge', role: 'img', 'aria-label': 'Mit QR-Code', html: ICON.qr }));
+  else if (t.attachments.length) row.append(h('span', { class: 'badge', role: 'img', 'aria-label': 'Mit Unterlage', html: ICON.clip }));
   art.append(row);
 
   if (isOpen && !isEditing) {
     const details = h('div', { class: 'details' });
     if (t.note) details.append(h('p', { class: 'note' }, t.note));
+    details.append(h('p', { class: 'by-line' }, `Eingetragen von ${t.createdBy} · ${fmtWhen(t.createdAt)}`));
     for (const att of t.attachments) details.append(attachmentBlock(att));
     if (t.audioCaptureId) {
       details.append(h('audio', { controls: true, preload: 'none', src: `/api/audio/${t.audioCaptureId}` }));
@@ -253,14 +256,13 @@ function taskEl(t) {
     }
     const actions = h('div', { class: 'actions' });
     if (!t.done) {
-      if (t.assignee) {
-        actions.append(h('span', { class: 'pill-who' }, userIcon(t.assignee), `${t.assignee} übernimmt`));
-        if (t.assignee === state.me) actions.append(h('button', { class: 'link', type: 'button', onclick: () => patch(t.id, { assignee: null }) }, 'doch nicht'));
+      if (t.assignee === state.me) {
+        actions.append(h('button', { class: 'text-btn accent', type: 'button', onclick: () => patch(t.id, { assignee: null }) }, 'Abgeben'));
       } else {
-        actions.append(h('button', { class: 'btn primary', type: 'button', onclick: () => patch(t.id, { assignee: state.me }, 'Ist jetzt bei dir.') }, 'Ich übernehme das'));
+        actions.append(h('button', { class: 'text-btn accent', type: 'button', onclick: () => patch(t.id, { assignee: state.me }, 'Ist jetzt bei dir.') }, t.assignee ? 'Übernehmen' : 'Ich übernehme das'));
       }
     }
-    actions.append(h('button', { class: 'btn secondary', type: 'button', onclick: () => startEdit(t) }, svg(ICON.pencil), 'Ändern'));
+    actions.append(h('button', { class: 'text-btn', type: 'button', onclick: () => startEdit(t) }, 'Ändern'));
     details.append(actions);
     art.append(details);
   }
@@ -410,7 +412,8 @@ function render(force = false) {
   if (!state || (!force && isBusy())) return;
 
   const g = $('#greeting');
-  g.replaceChildren(`${greeting()}, ${state.me}`, userAvatar(state.me, 30));
+  g.textContent = `${greeting()}, ${state.me}`;
+  $('#menu-btn').innerHTML = avatar(state.me, state.users, 34);
   const long = fmtLong.format(new Date());
   $('#sub').replaceChildren(long, state.doneToday ? ' · heute schon ' : '', state.doneToday ? h('b', null, `${state.doneToday} erledigt`) : '');
 
@@ -429,25 +432,16 @@ function render(force = false) {
     banner.textContent = `${problems.join(' ')} Die App funktioniert, nur einfacher.`;
   }
 
-  const horizon = addDays(state.today, 7);
+  // Zwei Gruppen: mit Termin (nächster zuerst) und alles andere (neueste zuerst).
   const open = state.tasks.filter((t) => !t.done || celebrating.has(t.id));
-  const now = open.filter((t) => !t.due || t.due <= horizon).sort((a, b) => {
-    if (a.due && b.due) return a.due.localeCompare(b.due);
-    if (a.due) return -1;
-    if (b.due) return 1;
-    return b.createdAt.localeCompare(a.createdAt);
-  });
-  const later = open.filter((t) => t.due && t.due > horizon).sort((a, b) => a.due.localeCompare(b.due));
+  const dated = open.filter((t) => t.due).sort((a, b) => a.due.localeCompare(b.due) || a.createdAt.localeCompare(b.createdAt));
+  const rest = open.filter((t) => !t.due).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const done = state.tasks.filter((t) => t.done && !celebrating.has(t.id)).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
-
-  $('#open-count').textContent = `${open.length} offen`;
-  $('#now').replaceChildren(...(now.length ? now.map(taskEl) : [h('p', { class: 'empty' }, 'Gerade steht nichts an. Neue Aufgabe? Einfach losreden.')]));
-
-  const lt = $('#later-toggle');
-  lt.hidden = !later.length;
-  lt.replaceChildren(`Später · ${later.length}`, svg(ICON.chevron));
-  $('#later').replaceChildren(...later.map(taskEl));
-  $('#later').hidden = lt.getAttribute('aria-expanded') !== 'true' || !later.length;
+  const group = (title, list) => (list.length ? h('section', { class: 'tgroup', 'aria-label': title },
+    h('h2', { class: 'group-title' }, title), h('div', { class: 'group' }, list.map(taskEl))) : null);
+  fill($('#now'), open.length
+    ? [group('Mit Termin', dated), group('Alles andere', rest)]
+    : [h('p', { class: 'empty' }, 'Gerade steht nichts an. Neue Aufgabe? Einfach losreden.')]);
 
   const dt = $('#done-toggle');
   dt.hidden = !done.length;
@@ -479,6 +473,10 @@ function renderMail() {
     last.textContent = `Letzte Mail${m.lastMail.subject ? ` „${m.lastMail.subject}“` : ''} (${fmtWhen(m.lastMail.at)}): ${m.lastMail.result}`;
   }
   $('#mail-check').hidden = !m.ready;
+  const side = $('#side-mail');
+  side.hidden = !m.address;
+  if (m.address) fill(side, 'Unterlagen per Mail an', h('br'), h('b', null, m.address), ' ',
+    h('button', { class: 'link small', type: 'button', onclick: () => copyAddress() }, 'Kopieren'));
 }
 
 function renderImports() {
@@ -508,7 +506,13 @@ function renderCaptures() {
   const panel = $('#captures');
   const c = state.captures[0];
   panel.hidden = !c;
-  if (!c) return;
+  $('#menu-captures').hidden = !c;
+  if (!c) { $('#side-last').hidden = true; return; }
+  const lastInfo = $('#side-last');
+  lastInfo.hidden = false;
+  fill(lastInfo, `Zuletzt eingesprochen, ${fmtWhen(c.createdAt)}`, h('br'), h('b', null, c.status === 'processing' ? 'Wird sortiert …' : sortedSummary(c)), ' ',
+    h('button', { class: 'link small', type: 'button', onclick: () => openSheet('captures') }, 'Ansehen'));
+  $('#menu-captures').hidden = false;
   const body = $('#capture-body');
   let title;
   if (c.status === 'processing') title = h('p', { class: 'cap-title' }, h('span', { class: 'spinner' }), 'Wird sortiert …');
@@ -1142,7 +1146,8 @@ $('#rec-discard').addEventListener('click', () => stopRecording(true));
 $('#rec-send').addEventListener('click', () => stopRecording(false));
 $('#rec-discard').replaceChildren(svg(ICON.trash), 'Verwerfen');
 $('#rec-send').replaceChildren(svg(ICON.send), 'Senden');
-$('#type-start').replaceChildren(svg(ICON.keyboard), 'Tippen');
+$('#type-start').replaceChildren(svg(ICON.keyboard), h('span', { class: 'lbl' }, 'Tippen'));
+$('#type-start').setAttribute('aria-label', 'Tippen');
 setMode('idle');
 
 window.addEventListener('beforeunload', (e) => {
@@ -1266,9 +1271,10 @@ drop.addEventListener('drop', (e) => {
   if (file) importFile(file);
 });
 $('.drop-icon').innerHTML = ICON.image;
-$('#copy-address').addEventListener('click', async () => {
+async function copyAddress() {
   try { await navigator.clipboard.writeText(state.mail.address); toast('Adresse kopiert.'); } catch { toast('Kopieren ging nicht. Bitte von Hand markieren.'); }
-});
+}
+$('#copy-address').addEventListener('click', copyAddress);
 
 $('#mail-check').addEventListener('click', async () => {
   const btn = $('#mail-check');
@@ -1286,23 +1292,47 @@ $('#mail-check').addEventListener('click', async () => {
 function setBackdrop(on) {
   $('#backdrop').hidden = !on;
 }
-function openImport() {
-  document.body.classList.add('show-import');
+// Unterlage und „Zuletzt eingesprochen“ öffnen sich als Fenster (Handy: von unten).
+function openSheet(which) {
+  closeMenu();
+  document.body.classList.remove('show-import', 'show-captures');
+  document.body.classList.add(`show-${which}`);
   setBackdrop(true);
 }
-function closeImport() {
-  document.body.classList.remove('show-import');
+function closeSheets() {
+  document.body.classList.remove('show-import', 'show-captures');
   if (!edit) setBackdrop(false);
 }
-$('#open-import').replaceChildren(svg(ICON.clip), 'Unterlage');
+const openImport = () => openSheet('import');
+const closeImport = closeSheets;
+$('#open-import').replaceChildren(svg(ICON.clip), h('span', { class: 'lbl' }, 'Unterlage'));
+$('#open-import').setAttribute('aria-label', 'Unterlage hinzufügen');
 $('#open-import').addEventListener('click', openImport);
 $('#close-import').innerHTML = ICON.close;
-$('#close-import').addEventListener('click', closeImport);
-$('#backdrop').addEventListener('click', () => { closeImport(); if (edit) endEdit(); });
+$('#close-import').addEventListener('click', closeSheets);
+$('#close-captures').innerHTML = ICON.close;
+$('#close-captures').addEventListener('click', closeSheets);
+$('#backdrop').addEventListener('click', () => { closeSheets(); if (edit) endEdit(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheets(); closeMenu(); } });
+
+// Menü hinter dem Profilbild
+function closeMenu() {
+  $('#menu').hidden = true;
+  $('#menu-btn').setAttribute('aria-expanded', 'false');
+}
+$('#menu-btn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const open = $('#menu').hidden;
+  $('#menu').hidden = !open;
+  $('#menu-btn').setAttribute('aria-expanded', String(open));
+});
+document.addEventListener('click', (e) => { if (!$('#menu').hidden && !e.target.closest('#menu')) closeMenu(); });
+$('#menu-captures').addEventListener('click', () => openSheet('captures'));
+$('#menu-import').addEventListener('click', () => openSheet('import'));
 
 // ---------- Auf- und zuklappen ----------
 
-for (const [btnSel, listSel] of [['#later-toggle', '#later'], ['#done-toggle', '#done']]) {
+for (const [btnSel, listSel] of [['#done-toggle', '#done']]) {
   $(btnSel).addEventListener('click', () => {
     const open = $(btnSel).getAttribute('aria-expanded') !== 'true';
     $(btnSel).setAttribute('aria-expanded', String(open));
@@ -1317,7 +1347,8 @@ const kitchenOn = () => { try { return localStorage.getItem('wt-kitchen') === '1
 async function applyKitchen() {
   const on = kitchenOn();
   document.body.classList.toggle('kitchen', on);
-  for (const b of [$('#kitchen'), $('#kitchen-m')]) b.setAttribute('aria-pressed', String(on));
+  $('#kitchen').setAttribute('aria-pressed', String(on));
+  $('#kitchen').textContent = on ? 'Bildschirm anlassen: an' : 'Bildschirm anlassen';
   // Im Einkauf-Reiter bleibt der Bildschirm ebenfalls an.
   const want = on || tab === 'shop';
   if (want && 'wakeLock' in navigator && document.visibilityState === 'visible') {
@@ -1328,7 +1359,7 @@ async function applyKitchen() {
     wakeLock.release(); wakeLock = null;
   }
 }
-for (const b of [$('#kitchen'), $('#kitchen-m')]) {
+for (const b of [$('#kitchen')]) {
   b.addEventListener('click', () => {
     try { localStorage.setItem('wt-kitchen', kitchenOn() ? '0' : '1'); } catch { /* egal */ }
     applyKitchen();
@@ -1348,7 +1379,6 @@ async function logout() {
   location.href = '/login';
 }
 $('#logout').addEventListener('click', logout);
-$('#logout-m').addEventListener('click', logout);
 
 setTab(tab, true);
 applyKitchen();

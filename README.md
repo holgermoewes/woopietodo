@@ -1,4 +1,4 @@
-# WoopieTodo – Version 0.3
+# WoopieTodo – Version 0.4
 
 Gemeinsame To-do-Liste und Einkaufsliste für Wookie und Püppi. Läuft auf dem Küchen-Tablet, am Computer und auf den Handys.
 

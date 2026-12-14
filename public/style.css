@@ -812,7 +812,7 @@ body.show-import .import-panel, body.show-captures .captures {
     padding: 18px 18px max(24px, env(safe-area-inset-bottom));
   }
   .tabs { position: sticky; top: 0; z-index: 20; background: transparent; box-shadow: none; }
-  .tabs::before { content: ""; position: absolute; inset: 0 -12px; z-index: -1; background: #F5F2EA; }
+  .tabs::before { content: ""; position: absolute; inset: 0 -10px; z-index: -1; background: #F5F2EA; }
 }
 @media (min-width: 900px) {
   .top { padding: 0; margin-bottom: 18px; }
@@ -835,3 +835,7 @@ body.show-import .import-panel, body.show-captures .captures {
 .sorted-title, .item-dialog h3, .captures .cap-title, .edit-head h3 { font-weight: 400; }
 /* Die Seitenleiste darf das Fenster nicht unter den Abdunkler drücken */
 body.show-import .side, body.show-captures .side { position: static; }
+
+/* Nie seitlich scrollen (clip statt hidden, damit die Reiter oben kleben bleiben) */
+html, body { overflow-x: clip; }
+.page { overflow-x: clip; }

@@ -415,9 +415,12 @@ dialog p { margin: 12px 0 16px; color: var(--ink-2); font-weight: 700; }
 
 .toast {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: max-content;
   bottom: 120px;
-  transform: translateX(-50%) translateY(20px);
+  transform: translateY(20px);
   background: var(--ink);
   color: #FFF;
   padding: 12px 18px;
@@ -430,7 +433,7 @@ dialog p { margin: 12px 0 16px; color: var(--ink-2); font-weight: 700; }
   transition: opacity .2s, transform .2s;
   z-index: 60;
 }
-.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.show { opacity: 1; transform: translateY(0); }
 
 /* ---------- Handy ---------- */
 @media (max-width: 899px) {
@@ -561,12 +564,12 @@ body.kitchen .row { min-height: 62px; }
 
 /* Zum Aktualisieren nach unten ziehen (Handy und Tablet) */
 .ptr {
-  position: fixed; top: 0; left: 50%; z-index: 60;
+  position: fixed; top: 0; left: 0; right: 0; margin: 0 auto; width: max-content; z-index: 60;
   display: flex; align-items: center; gap: 8px;
   padding: 7px 14px 7px 7px; border-radius: 999px;
   background: #fff; color: var(--sea); box-shadow: 0 4px 14px rgba(44, 52, 64, 0.16);
   font-size: 13px; font-weight: 700; white-space: nowrap;
-  transform: translate(-50%, -64px); opacity: 0; pointer-events: none;
+  transform: translateY(-64px); opacity: 0; pointer-events: none;
 }
 .ptr.settle { transition: transform 0.25s ease, opacity 0.25s ease; }
 .ptr-dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--clay); }
@@ -839,3 +842,8 @@ body.show-import .side, body.show-captures .side { position: static; }
 /* Nie seitlich scrollen (clip statt hidden, damit die Reiter oben kleben bleiben) */
 html, body { overflow-x: clip; }
 .page { overflow-x: clip; }
+
+/* Kein seitliches Scrollen (auch nicht in Safari auf dem iPhone), kein grauer Tipp-Effekt */
+html { overflow-x: hidden; }
+body { overflow-x: clip; max-width: 100%; touch-action: pan-y pinch-zoom; }
+* { -webkit-tap-highlight-color: transparent; }

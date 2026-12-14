@@ -966,7 +966,7 @@ $('#sorted-close').addEventListener('click', hideSorted);
     || document.querySelector('dialog[open]') || ['rec', 'paused', 'sending'].includes($('#composer').dataset.mode);
 
   const place = (y, opacity) => {
-    el.style.transform = `translate(-50%, ${y}px)`;
+    el.style.transform = `translateY(${y}px)`;
     el.style.opacity = String(opacity);
   };
 

@@ -404,7 +404,7 @@ function greeting() {
 }
 
 function isBusy() {
-  return Boolean(edit) || celebrating.size > 0 || yay.size > 0 || pressing || $('#item-dialog').open
+  return Boolean(edit) || celebrating.size > 0 || yay.size > 0 || pressing || $('#item-dialog').open || $('#imp-dialog').open
     || ['type-text'].includes(document.activeElement?.id) || document.activeElement?.tagName === 'SELECT';
 }
 
@@ -468,28 +468,87 @@ function renderMail() {
   else if (!m.ready) note.textContent = 'Wird gerade bei Mailtrap eingerichtet …';
   else note.hidden = true;
   const last = $('#mail-last');
-  last.hidden = !m.lastMail;
+  // Nur zeigen, wenn bei der letzten Mail etwas nicht geklappt hat.
+  last.hidden = !m.lastMail || !/ohne KI|ignoriert|Fehler|keine lesbaren/i.test(m.lastMail.result || '');
   if (m.lastMail) {
     last.textContent = `Letzte Mail${m.lastMail.subject ? ` „${m.lastMail.subject}“` : ''} (${fmtWhen(m.lastMail.at)}): ${m.lastMail.result}`;
   }
-  $('#mail-check').hidden = !m.ready;
+  $('#mail-check').hidden = true; // steht jetzt oben rechts über der Liste
   const side = $('#side-mail');
   side.hidden = !m.address;
   if (m.address) fill(side, 'Unterlagen per Mail an', h('br'), h('b', null, m.address), ' ',
     h('button', { class: 'link small', type: 'button', onclick: () => copyAddress() }, 'Kopieren'));
 }
 
+const IMP_MAIL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
+const IMP_DOTS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+
 function renderImports() {
   const list = $('#imports');
-  const items = state.imports || [];
+  const items = (state.imports || []).slice(0, 5);
   list.closest('.recent').hidden = !items.length;
-  list.replaceChildren(...items.map((i) => h('li', null,
-    h('b', null, i.label || 'Unterlage'),
-    `${i.created ? 'neu angelegt: ' : 'zugeordnet zu '}„${i.taskTitle}“ · ${i.by}, ${fmtWhen(i.at)}`,
-    i.details?.length ? h('span', { class: 'imp-details' }, i.details.join(' · ')) : null,
-    i.aiError ? h('span', { class: 'imp-error' }, `Ohne KI zugeordnet: ${i.aiError}`) : null,
-    state.ai.claude && !state.ai.claudeError ? h('button', { class: 'link small', type: 'button', onclick: (e) => retryImport(i.id, e.currentTarget) }, 'Nochmal zuordnen') : null)));
+  list.replaceChildren(...items.map((i) => {
+    const icon = i.source === 'mail' ? IMP_MAIL : /QR/.test(i.label || '') ? ICON.qr : ICON.clip;
+    const where = i.source === 'mail' ? 'aus Mail' : 'Screenshot';
+    return h('div', { class: 'imp-row' },
+      h('span', { class: 'imp-icon', html: icon, 'aria-hidden': 'true' }),
+      h('span', { class: 'imp-text' },
+        h('span', { class: 'imp-title' }, i.taskTitle),
+        h('span', { class: 'imp-meta' }, `${where} · ${fmtWhen(i.at)}`, i.aiError ? h('span', { class: 'imp-flag' }, ' · ohne KI') : null)),
+      h('button', { class: 'imp-more', type: 'button', 'aria-label': `Mehr zu „${i.taskTitle}“`, html: IMP_DOTS, onclick: () => openImportItem(i) }));
+  }));
+  $('#mail-check-2').hidden = !state.mail.ready;
 }
+
+// Kleines Fenster mit den Aktionen zu einer Zuordnung
+let impItem = null;
+function openImportItem(i) {
+  impItem = i;
+  const task = state.tasks.find((t) => t.id === i.taskId);
+  const atts = (task?.attachments || []).filter((a) => (i.attachmentIds || []).includes(a.id));
+  const file = atts.find((a) => a.hasFile);
+  $('#imp-h').textContent = i.taskTitle;
+  $('#imp-sub').textContent = `${i.label || 'Unterlage'} · ${i.created ? 'neu angelegt' : 'zugeordnet'} von ${i.by}, ${fmtWhen(i.at)}`;
+  $('#imp-details').hidden = !i.details?.length;
+  $('#imp-details').textContent = (i.details || []).join(' · ');
+  $('#imp-error').hidden = !i.aiError;
+  $('#imp-error').textContent = i.aiError ? `Ohne KI zugeordnet: ${i.aiError}` : '';
+  $('#imp-retry').hidden = !(state.ai.claude && !state.ai.claudeError);
+  $('#imp-retry').disabled = false;
+  $('#imp-retry').textContent = 'Nochmal zuordnen';
+  $('#imp-move').hidden = !atts.length;
+  $('#imp-move-row').hidden = true;
+  $('#imp-target').replaceChildren(
+    h('option', { value: '' }, 'Als neue Aufgabe'),
+    state.tasks.filter((t) => !t.done && t.id !== i.taskId).map((t) => h('option', { value: t.id }, t.title)));
+  const orig = $('#imp-original');
+  orig.hidden = !file;
+  if (file) orig.href = `/api/files/${file.id}`;
+  $('#imp-dialog').showModal();
+}
+$('#imp-close').addEventListener('click', () => $('#imp-dialog').close());
+$('#imp-retry').addEventListener('click', async (e) => {
+  if (!impItem) return;
+  await retryImport(impItem.id, e.currentTarget);
+  $('#imp-dialog').close();
+});
+$('#imp-move').addEventListener('click', () => { $('#imp-move-row').hidden = false; $('#imp-target').focus(); });
+$('#imp-move-go').addEventListener('click', async () => {
+  if (!impItem) return;
+  const task = state.tasks.find((t) => t.id === impItem.taskId);
+  const ids = (task?.attachments || []).filter((a) => (impItem.attachmentIds || []).includes(a.id)).map((a) => a.id);
+  if (!ids.length) return;
+  try {
+    // Die erste Unterlage legt bei Bedarf die neue Aufgabe an, die übrigen folgen ihr.
+    const first = await api(`/api/attachments/${ids[0]}/move`, { method: 'POST', json: { taskId: $('#imp-target').value || null } });
+    for (const id of ids.slice(1)) await api(`/api/attachments/${id}/move`, { method: 'POST', json: { taskId: first.taskId } });
+    $('#imp-dialog').close();
+    toast(`Verschoben zu „${first.taskTitle}“.`);
+    flash(first.taskId);
+  } catch (err) { toast(err.message); }
+  refresh(true);
+});
+$('#imp-dialog').addEventListener('close', () => { impItem = null; });
 
 async function retryImport(id, btn) {
   btn.disabled = true;
@@ -1276,8 +1335,8 @@ async function copyAddress() {
 }
 $('#copy-address').addEventListener('click', copyAddress);
 
-$('#mail-check').addEventListener('click', async () => {
-  const btn = $('#mail-check');
+async function checkMail(btn) {
+  const label = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'Wird geprüft …';
   try {
@@ -1285,9 +1344,11 @@ $('#mail-check').addEventListener('click', async () => {
     toast(r.fresh ? `${r.fresh} neue Mail${r.fresh === 1 ? '' : 's'} verarbeitet.` : 'Keine neuen Mails im Postfach.');
   } catch (err) { toast(err.message); }
   btn.disabled = false;
-  btn.textContent = 'Postfach jetzt prüfen';
+  btn.textContent = label;
   refresh(true);
-});
+}
+$('#mail-check').addEventListener('click', (e) => checkMail(e.currentTarget));
+$('#mail-check-2').addEventListener('click', (e) => checkMail(e.currentTarget));
 
 function setBackdrop(on) {
   $('#backdrop').hidden = !on;

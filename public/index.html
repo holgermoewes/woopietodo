@@ -112,7 +112,6 @@
           <h2 id="h-doc" class="sheet-title">Unterlage hinzufügen</h2>
           <button id="close-import" class="icon-btn" type="button" aria-label="Schließen"></button>
         </div>
-        <p class="small soft">Die App erkennt den QR-Code und hängt ihn an die passende Aufgabe. Gibt es keine, legt sie eine neue an.</p>
         <label id="drop" class="drop" for="file-input">
           <span class="drop-icon"></span>
           <span class="drop-title"><span class="desk-only">Screenshot hierher ziehen</span><span class="mobile-only">Screenshot auswählen</span></span>
@@ -132,8 +131,12 @@
           <button id="mail-check" class="link small" type="button" hidden>Postfach jetzt prüfen</button>
         </div>
         <div class="recent">
-          <p class="eyebrow small-eyebrow">Zuletzt zugeordnet</p>
-          <ul id="imports"></ul>
+          <div class="recent-head">
+            <h3 class="recent-title">Zuletzt zugeordnet</h3>
+            <button id="mail-check-2" class="text-btn small-text" type="button" hidden>Postfach prüfen</button>
+          </div>
+          <div id="imports" class="imp-list"></div>
+          <p class="small muted">Über „…“: Andere Aufgabe wählen, nochmal zuordnen, Original ansehen.</p>
         </div>
       </section>
 
@@ -175,6 +178,26 @@
       <button class="btn primary" type="submit">Speichern</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="imp-dialog" class="item-dialog" aria-labelledby="imp-h">
+  <div class="imp-dialog-body">
+    <h3 id="imp-h"></h3>
+    <p id="imp-sub" class="small muted"></p>
+    <p id="imp-details" class="small muted" hidden></p>
+    <p id="imp-error" class="small imp-error" hidden></p>
+    <div class="imp-actions">
+      <button id="imp-retry" class="menu-item" type="button">Nochmal zuordnen</button>
+      <button id="imp-move" class="menu-item" type="button">Andere Aufgabe wählen</button>
+      <div id="imp-move-row" class="imp-move-row" hidden>
+        <label for="imp-target" class="small strong">Zu welcher Aufgabe?</label>
+        <select id="imp-target"></select>
+        <button id="imp-move-go" class="btn primary" type="button">Verschieben</button>
+      </div>
+      <a id="imp-original" class="menu-item" target="_blank" rel="noopener">Original ansehen</a>
+      <button id="imp-close" class="menu-item soft-item" type="button">Schließen</button>
+    </div>
+  </div>
 </dialog>
 
 <div id="sorted" class="sorted" role="status" hidden>

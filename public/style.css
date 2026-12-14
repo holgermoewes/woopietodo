@@ -889,3 +889,18 @@ body { overflow-x: clip; max-width: 100%; touch-action: pan-y pinch-zoom; }
 @media (prefers-reduced-motion: reduce) {
   body.show-import .import-panel, body.show-captures .captures, .backdrop:not([hidden]) { animation: none; }
 }
+
+/* … und gleiten beim Schließen wieder hinunter */
+@keyframes sheet-down { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes sheet-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(12px) scale(.98); } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+.backdrop.out { animation: fade-out .19s ease-in forwards; }
+@media (max-width: 899px) {
+  body.sheet-closing.show-import .import-panel, body.sheet-closing.show-captures .captures { animation: sheet-down .19s cubic-bezier(.4, 0, 1, 1) forwards; }
+}
+@media (min-width: 900px) {
+  body.sheet-closing.show-import .import-panel, body.sheet-closing.show-captures .captures { animation: sheet-out .16s ease-in forwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.sheet-closing .import-panel, body.sheet-closing .captures, .backdrop.out { animation: none; }
+}

@@ -43,7 +43,7 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
 - Daten: eine JSON-Datei `db.json` in `DATA_DIR` (`lib/store.js`: `getDb()`, `save()`, `newId()`).
   Dateien (Anhänge, Vorschaubilder, Audio) im Unterordner daneben.
 - KI: Claude Messages API (`claude-haiku-5-5`, änderbar über `CLAUDE_MODEL`) mit erzwungenem Tool
-  `eintraege_speichern` (`lib/ai.js`). OpenAI Whisper für Spracherkennung. Ohne Schlüssel gibt es
+  `eintraege_speichern` (`lib/ai.js`). Jede Aufgabe hat dort `titel`, `frist` und `notiz`. OpenAI Whisper für Spracherkennung. Ohne Schlüssel gibt es
   einfache Ersatzwege, die App läuft dann weiter.
 - Mail-Eingang: Mailtrap Inbound (`lib/mailtrap.js`), Webhook und Abruf alle 2 Minuten. Die Originalmail
   (`raw_message_url`) wird selbst mit mailparser zerlegt, die Anhangsliste von Mailtrap ist nur der
@@ -54,6 +54,12 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   **Hilfskonto**, mit dem nur die „Einkaufsliste“ geteilt ist. Neue Einträge landen jede Minute
   in der Einkaufsliste und werden in Keep abgehakt. Die Anmeldung bei `android.clients.google.com`
   muss über `node:https` laufen (Google lehnt ALPN ab, also kein `fetch`).
+- Notizen beim Einsprechen (seit 0.4.13): Signalwörter „Notiz“, „Info dazu“, „Hinweis“, „Anmerkung“
+  hängen alles danach an die Aufgabe direkt davor. Claude erkennt Zusätze (wie, womit, wo, für wen)
+  auch ohne Signalwort. Im Zweifel lieber eine eigene Aufgabe als etwas verschlucken. Das einfache
+  Zerlegen ohne KI (`fallbackSplit`) versteht nur die Signalwörter, auch wenn das Diktat nach dem
+  Signalwort einen Punkt setzt („…, Notiz. Rotes Band …“). „Hinweisschild“ zählt nicht als Signalwort.
+  Die Notiz steht wie gewohnt auf der Karte, die Übersicht nach dem Einsprechen zeigt sie nicht.
 - Einkaufsliste (`lib/shop.js`): 13 Abteilungen in Supermarkt-Reihenfolge, Stichwortlisten,
   gelernte Abteilungen, Mengen getrennt vom Produkt, Duplikate zusammengelegt.
 - Oberfläche: `public/app.js` ist Vanilla-JS. Helfer `h()` baut Elemente, `fill()` füllt sie

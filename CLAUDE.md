@@ -14,6 +14,8 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   (Artifact „WoopieTodo – Konzept“, https://claude.ai/artifact/49aD659MWDw6rNfMDYGKfa),
   nicht direkt im Code. Erst nach „entwickeln und hochladen“ umsetzen.
 - Nach einem Fix ohne Rückfrage selbst hochladen (Holger: „bei zukünftigen bitte“).
+- Holger arbeitet im normalen Chat, nicht im Code-Reiter. Diese Datei bei **jeder** Version
+  nachziehen (neue Regeln, Entscheidungen, Stolperfallen), damit ein neuer Chat nahtlos weitermachen kann.
 - Bei Fehlern erst Fakten sammeln, nicht raten. Beispiel aus der Mail-Suche: Die Diagnose-Zeile
   unter „Zuletzt zugeordnet“ hat gezeigt, dass Mailtrap gar keinen Anhang lieferte. Drei Versionen
   davor hatten an der falschen Stelle gebessert.

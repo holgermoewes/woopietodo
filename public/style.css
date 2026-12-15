@@ -207,7 +207,7 @@ svg { display: block; }
 @keyframes cf { from { transform: translate(0,0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) rotate(160deg); opacity: 0; } }
 .task.flash { animation: flash 1.4s ease-out; }
 @keyframes flash { 0% { background: #FCE6BF; } 100% { background: #FFF; } }
-@media (prefers-reduced-motion: reduce) { .cf, .task.celebrate, .task.flash { animation-duration: .01s; } }
+@media (prefers-reduced-motion: reduce) { .cf, .task.celebrate, .group .task.celebrate, .task.flash { animation-duration: .01s; } }
 
 .fold {
   margin-top: 10px;
@@ -745,9 +745,11 @@ body::before {
 .groups { display: flex; flex-direction: column; gap: 14px; }
 .tgroup { display: flex; flex-direction: column; gap: 6px; }
 .group-title { font-family: var(--display); font-weight: 400; font-size: 16px; padding: 0 8px; color: var(--ink); }
-.group { background: #FFF; border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
-.group .task { border-radius: 0; box-shadow: none; background: transparent; }
-.group .task + .task { border-top: 1px solid var(--line-soft); }
+.group { display: flex; flex-direction: column; gap: 8px; }
+.group .task { background: #FFF; border-radius: 14px; box-shadow: 0 1px 2px rgba(44, 52, 64, .06), 0 2px 8px rgba(44, 52, 64, .04); transition: box-shadow .15s; }
+.group .task.open { box-shadow: 0 2px 4px rgba(44, 52, 64, .07), 0 8px 20px rgba(44, 52, 64, .08); }
+.group .task.celebrate { animation: cardout .28s ease-in .3s forwards; }
+@keyframes cardout { 0% { opacity: 1; transform: none; max-height: 64px; } 100% { opacity: 0; transform: scale(.97); max-height: 0; margin-top: -8px; } }
 .task .row { min-height: 52px; padding: 0 14px 0 4px; }
 .task .main { padding: 6px 0; gap: 2px; }
 .task .ttl { font-size: 16px; font-weight: 500; line-height: 21px; }
@@ -762,7 +764,7 @@ body::before {
 .task .box { border-radius: 7px; border-color: #C9C2B6; }
 .task.celebrate .box, .task.done .box { background: var(--sage); border-color: var(--sage); }
 .task.flash { animation: rowflash 1.4s ease-out; }
-@keyframes rowflash { 0% { background: #FCE6BF; } 100% { background: transparent; } }
+@keyframes rowflash { 0% { background: #FCE6BF; } 100% { background: #FFF; } }
 .details { padding: 0 16px 14px 48px; }
 .by-line { font-size: 13px; color: var(--muted); }
 .actions { gap: 20px; }

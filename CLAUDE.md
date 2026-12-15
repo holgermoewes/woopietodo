@@ -79,6 +79,9 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
 - Tusch und Konfetti beim Erledigen bleiben.
 - Einkauf: eigener Reiter mit Kacheln (3 Spalten), Name oben links mit automatisch kleinerer Schrift, Menge unten.
 - Fenster (Unterlagen, Eingesprochenes) gleiten schnell von unten herein und wieder hinaus.
+- App-Symbol (seit 0.4.14, Vorschlag B „Petrol zart“ im Canvas): Hintergrund-Verlauf Petrol zart, weißes
+  abgerundetes Quadrat mit rotem Häkchen `#C75A2E`. Dateien `public/icon.svg` (mit runden Ecken, für den Browser-Tab),
+  `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` (eckig, ohne Transparenz).
 - Abgelehnt, nicht wieder vorschlagen: Kategorie-Symbole, Farbpunkte, Kaufschriften wie Hillstown.
 
 ## iPhone-Stolperfallen (alle schon einmal aufgetreten)
@@ -91,6 +94,10 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   wird erst ab etwa 24 px dunkel.
 - **Klebende Elemente** bilden einen eigenen Stapelkontext: `.side` ist deshalb `position:static`,
   sonst liegt das Fenster unter der Abdunkelung.
+- **App-Symbol nur ein Buchstabe:** Das iPhone liest kein SVG-Symbol. Es braucht `<link rel="apple-touch-icon">`
+  mit einem PNG ohne Transparenz (Transparentes wird schwarz). Die PNGs stehen in `OPEN_PATHS` in `server.js`,
+  weil das iPhone sie ohne Anmeldung abholt. Ein schon gespeichertes Symbol tauscht das iPhone nicht aus:
+  vom Home-Bildschirm löschen und neu hinzufügen. Neu erzeugen: SVG mit sharp in PNG umwandeln (`flatten`).
 - **Schriftgröße messen** erst nach `document.fonts.ready`, sonst misst man die Ersatzschrift.
 
 ## Testen

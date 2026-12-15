@@ -65,6 +65,7 @@ app.use(express.json({ limit: '100kb' }));
 
 const OPEN_PATHS = new Set([
   '/login', '/login.js', '/style.css', '/icon.svg', '/manifest.webmanifest', '/icons.js',
+  '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png',
   '/api/login', '/api/users', WEBHOOK_PATH,
 ]);
 

@@ -178,7 +178,7 @@ function openQr(src, att) {
 function attachmentBlock(att) {
   const where = att.source === 'mail'
     ? `aus der Mail „${att.mailSubject || ''}“`
-    : `Screenshot von ${att.addedBy || '?'}`;
+    : `${att.type === 'pdf' ? 'PDF' : 'Screenshot'} von ${att.addedBy || '?'}`;
   const when = att.addedAt ? ` · ${fmtWhen(att.addedAt)}` : '';
   if (att.type === 'mail') {
     return h('div', { class: 'att' },
@@ -197,12 +197,17 @@ function attachmentBlock(att) {
     visual = h('button', { class: 'att-qr', type: 'button', 'aria-label': 'QR-Code groß anzeigen', onclick: () => openQr(src, att) },
       h('img', { src, alt: att.kind || 'QR-Code', width: 92, height: 92 }));
     info.append(h('a', { href: '#', onclick: (e) => { e.preventDefault(); openQr(src, att); } }, 'Groß anzeigen'));
+    if (att.type === 'pdf' && att.hasFile) info.append(h('a', { href: `/api/files/${att.id}`, target: '_blank', rel: 'noopener' }, 'PDF öffnen'));
   } else if (att.type === 'image') {
     visual = h('a', { class: 'att-thumb', href: `/api/files/${att.id}`, target: '_blank', rel: 'noopener', 'aria-label': 'Bild öffnen' },
       h('img', { src: `/api/files/${att.id}`, alt: att.kind || 'Unterlage', loading: 'lazy' }));
+  } else if (att.type === 'pdf' && att.hasPreview) {
+    visual = h('a', { class: 'att-thumb att-page', href: `/api/files/${att.id}`, target: '_blank', rel: 'noopener', 'aria-label': 'PDF öffnen' },
+      h('img', { src: `/api/files/${att.id}/preview`, alt: 'Erste Seite des PDFs', loading: 'lazy' }));
+    info.append(h('a', { class: 'att-open', href: `/api/files/${att.id}`, target: '_blank', rel: 'noopener' }, svg(ICON.pdf), 'PDF öffnen'));
   } else {
     visual = h('span', { class: 'att-icon' }, svg(ICON.pdf));
-    info.append(h('a', { href: `/api/files/${att.id}`, target: '_blank', rel: 'noopener' }, 'PDF öffnen'));
+    info.append(h('a', { class: 'att-open', href: `/api/files/${att.id}`, target: '_blank', rel: 'noopener' }, svg(ICON.pdf), 'PDF öffnen'));
   }
   return h('div', { class: 'att' }, visual, info);
 }

@@ -189,6 +189,10 @@ svg { display: block; }
 }
 .att-qr img { width: 92px; height: 92px; }
 .att-thumb img { width: 92px; height: 92px; object-fit: cover; border-radius: 6px; }
+.att-page img { width: 72px; height: 100px; object-fit: cover; object-position: top; border-radius: 4px; box-shadow: 0 0 0 1px var(--line); }
+.att-open { align-self: flex-start; margin-top: 4px; min-height: 40px; padding: 0 14px 0 10px; border: 1px solid var(--line); border-radius: 12px; background: #FFF; color: var(--ink); font-size: 14px; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 7px; }
+.att-open svg { width: 18px; height: 18px; }
+.att-open:hover { color: var(--fire-dark); }
 .att-icon { flex: none; width: 44px; height: 44px; border-radius: 10px; background: #FFF; color: var(--sea); display: flex; align-items: center; justify-content: center; }
 .att-icon svg { width: 22px; height: 22px; }
 .att-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }

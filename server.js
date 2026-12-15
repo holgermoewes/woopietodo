@@ -11,7 +11,7 @@ import {
 } from './lib/auth.js';
 import { aiStatus, checkClaude } from './lib/ai.js';
 import { processCapture, resumePending, createTask, retryCapture } from './lib/pipeline.js';
-import { handleUpload, moveAttachment, removeAttachment, findAttachment, reassignImport } from './lib/docs.js';
+import { handleUpload, moveAttachment, removeAttachment, findAttachment, reassignImport, rescanStoredPdfs } from './lib/docs.js';
 import { ensureMailtrapSetup, mailStatus, verifySignature, processEvent, checkInbox, WEBHOOK_PATH } from './lib/mailtrap.js';
 import { seedIfEmpty } from './lib/seed.js';
 import { shopState, addItems, checkItem, undoItem, updateItem, deleteItem, clearGot, findItem, migrateShoppingTasks } from './lib/shop.js';
@@ -105,7 +105,7 @@ function publicAttachment(a) {
     id: a.id, type: a.type, source: a.source, kind: a.kind || null, summary: a.summary || null,
     qr: a.qr || null, name: a.name || null, mime: a.mime || null,
     mailSubject: a.mailSubject || null, mailFrom: a.mailFrom || null, text: a.text || null,
-    addedBy: a.addedBy || null, addedAt: a.addedAt || null, hasFile: Boolean(a.file),
+    addedBy: a.addedBy || null, addedAt: a.addedAt || null, hasFile: Boolean(a.file), hasPreview: Boolean(a.previewFile),
   };
 }
 
@@ -346,6 +346,13 @@ app.get('/api/files/:id', (req, res) => {
   res.sendFile(path.join(FILES_DIR, att.file));
 });
 
+app.get('/api/files/:id/preview', (req, res) => {
+  const att = findAttachment(req.params.id);
+  if (!att?.previewFile) return res.status(404).end();
+  res.type('image/jpeg').set('Cache-Control', 'private, max-age=86400');
+  res.sendFile(path.join(FILES_DIR, att.previewFile));
+});
+
 app.get('/api/audio/:id', (req, res) => {
   const cap = getDb().captures.find((c) => c.id === req.params.id);
   if (!cap?.audioFile) return res.status(404).end();
@@ -364,6 +371,7 @@ app.use(express.static(PUBLIC, { index: 'index.html' }));
 
 seedIfEmpty();
 migrateShoppingTasks();
+setTimeout(() => rescanStoredPdfs().catch((err) => console.error('PDFs durchsuchen:', err.message)), 3000);
 
 app.listen(PORT, () => {
   console.log(`WoopieTodo läuft auf Port ${PORT}`);

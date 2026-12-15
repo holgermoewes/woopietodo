@@ -32,7 +32,7 @@ function h(tag, attrs, ...kids) {
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 const svg = (markup, cls) => h('span', { class: cls || 'ico', html: markup, 'aria-hidden': 'true' });
 
-async function api(url, { method = 'GET', json, body, headers = {} } = {}) {
+async function api(url, { method = 'GET', json, body, headers = {}, timeout } = {}) {
   let res;
   try {
     res = await fetch(url, {
@@ -41,7 +41,7 @@ async function api(url, { method = 'GET', json, body, headers = {} } = {}) {
       headers: json ? { 'content-type': 'application/json', ...headers } : headers,
       body: json ? JSON.stringify(json) : body,
       // Schwaches Netz (z. B. im Supermarkt): lieber abbrechen und später nachholen als hängen.
-      signal: AbortSignal.timeout ? AbortSignal.timeout(body instanceof Blob ? 180000 : 12000) : undefined,
+      signal: AbortSignal.timeout ? AbortSignal.timeout(timeout || (body instanceof Blob ? 180000 : 12000)) : undefined,
     });
   } catch {
     throw Object.assign(new Error('Keine Verbindung.'), { network: true });
@@ -455,6 +455,7 @@ function render(force = false) {
   $('#done').hidden = dt.getAttribute('aria-expanded') !== 'true' || !done.length;
 
   renderMail();
+  if (document.getElementById("keep-dialog")?.open) renderKeep();
   renderImports();
   renderCaptures();
   renderTabs();
@@ -976,6 +977,77 @@ $('#item-form').addEventListener('submit', (e) => {
   toast('Gespeichert.');
 });
 $('#item-dialog').addEventListener('close', () => { editing = null; });
+
+// ---------- Google Keep ----------
+function renderKeep(k = state?.keep) {
+  if (!k) return;
+  $('#keep-on').hidden = !k.connected;
+  $('#keep-form').hidden = k.connected;
+  if (!k.connected) return;
+  $('#keep-status').textContent = `Verbunden mit ${k.email}`;
+  const bits = [];
+  if (k.lastSync) bits.push(`Zuletzt abgeglichen ${clock(k.lastSync)}`);
+  if (k.lastImported?.length && k.lastImportAt) bits.push(`zuletzt übernommen (${clock(k.lastImportAt)}): ${k.lastImported.join(', ')}`);
+  if (k.importedCount) bits.push(`bisher ${k.importedCount} Einträge`);
+  $('#keep-last').textContent = bits.join(' · ') || 'Noch nicht abgeglichen.';
+  $('#keep-error').hidden = !k.lastError;
+  $('#keep-error').textContent = k.lastError || '';
+}
+const clock = (iso) => {
+  const d = new Date(iso);
+  const t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? `um ${t}` : `am ${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })} ${t}`;
+};
+$('#menu-keep').addEventListener('click', () => {
+  closeMenu();
+  $('#keep-form-error').hidden = true;
+  renderKeep();
+  $('#keep-dialog').showModal();
+});
+for (const id of ['#keep-close-1', '#keep-close-2']) $(id).addEventListener('click', () => $('#keep-dialog').close());
+$('#keep-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('#keep-connect');
+  btn.disabled = true;
+  btn.textContent = 'Verbinde …';
+  $('#keep-form-error').hidden = true;
+  try {
+    const k = await api('/api/keep/connect', { method: 'POST', json: { email: $('#keep-email').value, cookie: $('#keep-cookie').value }, timeout: 60000 });
+    $('#keep-cookie').value = '';
+    state.keep = k;
+    renderKeep(k);
+    toast('Google Keep ist verbunden.');
+    refresh();
+  } catch (err) {
+    $('#keep-form-error').textContent = err.message || 'Hat nicht geklappt.';
+    $('#keep-form-error').hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Verbinden';
+  }
+});
+$('#keep-sync').addEventListener('click', async () => {
+  const btn = $('#keep-sync');
+  btn.disabled = true;
+  btn.textContent = 'Gleiche ab …';
+  try {
+    const k = await api('/api/keep/sync', { method: 'POST', timeout: 60000 });
+    state.keep = k;
+    renderKeep(k);
+    refresh();
+  } catch { toast('Abgleich hat nicht geklappt.'); }
+  btn.disabled = false;
+  btn.textContent = 'Abgleichen';
+});
+let keepOffConfirm = false;
+$('#keep-off').addEventListener('click', async () => {
+  if (!keepOffConfirm) { keepOffConfirm = true; $('#keep-off').textContent = 'Wirklich trennen?'; return; }
+  keepOffConfirm = false;
+  $('#keep-off').textContent = 'Trennen';
+  state.keep = await api('/api/keep', { method: 'DELETE' }).catch(() => state.keep);
+  renderKeep();
+});
+$('#keep-dialog').addEventListener('close', () => { keepOffConfirm = false; $('#keep-off').textContent = 'Trennen'; });
 
 // Übersicht nach dem Einsprechen: was landete wo?
 function sortedSummary(c) {

@@ -17,6 +17,7 @@ import { seedIfEmpty } from './lib/seed.js';
 import { shopState, addItems, checkItem, undoItem, updateItem, deleteItem, clearGot, findItem, migrateShoppingTasks } from './lib/shop.js';
 import { logKeyStatus } from './lib/keys.js';
 import { cleanMailText } from './lib/mailtext.js';
+import { keepStatus, connectKeep, disconnectKeep, syncKeep, startKeepSync } from './lib/keep.js';
 import { berlinToday, isIsoDate } from './lib/dates.js';
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
@@ -141,6 +142,7 @@ app.get('/api/state', (req, res) => {
     today,
     ai: aiStatus(),
     mail: mailStatus(),
+    keep: keepStatus(),
     doneToday: db.tasks.filter((t) => t.done && t.doneAt && fmt.format(new Date(t.doneAt)) === today).length,
     tasks: db.tasks.filter((t) => !t.done || Date.parse(t.doneAt) > weekAgo).map(publicTask),
     captures: db.captures.slice(-6).reverse().map(publicCapture),
@@ -347,6 +349,17 @@ app.get('/api/files/:id', (req, res) => {
   res.sendFile(path.join(FILES_DIR, att.file));
 });
 
+app.get('/api/keep', (req, res) => res.json(keepStatus()));
+app.post('/api/keep/connect', async (req, res) => {
+  try {
+    res.json(await connectKeep(req.body?.email, req.body?.cookie));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+app.post('/api/keep/sync', async (req, res) => res.json(await syncKeep()));
+app.delete('/api/keep', (req, res) => res.json(disconnectKeep()));
+
 app.get('/api/files/:id/preview', (req, res) => {
   const att = findAttachment(req.params.id);
   if (!att?.previewFile) return res.status(404).end();
@@ -372,6 +385,7 @@ app.use(express.static(PUBLIC, { index: 'index.html' }));
 
 seedIfEmpty();
 migrateShoppingTasks();
+startKeepSync();
 setTimeout(() => rescanStoredPdfs().catch((err) => console.error('PDFs durchsuchen:', err.message)), 3000);
 
 app.listen(PORT, () => {

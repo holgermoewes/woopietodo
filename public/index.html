@@ -27,6 +27,7 @@
         <button id="kitchen" class="menu-item" type="button" aria-pressed="false">Bildschirm anlassen</button>
         <button id="menu-captures" class="menu-item" type="button">Zuletzt eingesprochen</button>
         <button id="menu-import" class="menu-item" type="button">Unterlagen &amp; Mail-Adresse</button>
+        <button id="menu-keep" class="menu-item" type="button">Google Keep</button>
         <button id="logout" class="menu-item soft-item" type="button">Abmelden</button>
       </div>
     </div>
@@ -178,6 +179,40 @@
       <button class="btn primary" type="submit">Speichern</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="keep-dialog" class="item-dialog" aria-labelledby="keep-h">
+  <div class="imp-dialog-body keep-body">
+    <h3 id="keep-h">Google Keep</h3>
+    <p class="small muted">Was ihr per „Hey Google“ auf die Einkaufsliste setzt, holt die App jede Minute hierher und hakt es in Keep ab.</p>
+    <div id="keep-on" hidden>
+      <p id="keep-status" class="keep-status"></p>
+      <p id="keep-last" class="small muted"></p>
+      <p id="keep-error" class="small imp-error" hidden></p>
+      <div class="item-actions">
+        <button id="keep-off" class="btn danger-outline" type="button">Trennen</button>
+        <button id="keep-close-1" class="btn secondary" type="button">Schließen</button>
+        <button id="keep-sync" class="btn primary" type="button">Abgleichen</button>
+      </div>
+    </div>
+    <form id="keep-form" hidden>
+      <ol class="keep-steps small">
+        <li>Ein neues Google-Konto nur hierfür anlegen und in Keep die „Einkaufsliste“ mit ihm teilen.</li>
+        <li>Am Computer in Chrome ein Inkognito-Fenster öffnen und <a href="https://accounts.google.com/EmbeddedSetup" target="_blank" rel="noopener">accounts.google.com/EmbeddedSetup</a> aufrufen. Mit dem Hilfskonto anmelden und zustimmen. Lädt die Seite danach weiter, ist das in Ordnung.</li>
+        <li>F12 drücken, dann „Application“ › „Cookies“ › accounts.google.com. Beim Cookie <b>oauth_token</b> den Wert kopieren (beginnt mit oauth2_4/).</li>
+        <li>Hier einfügen. Der Cookie gilt nur einmal und wird sofort gegen einen Schlüssel getauscht.</li>
+      </ol>
+      <label for="keep-email">E-Mail des Hilfskontos</label>
+      <input id="keep-email" type="email" autocomplete="off" required placeholder="woopie.einkauf@gmail.com">
+      <label for="keep-cookie">Wert von oauth_token</label>
+      <input id="keep-cookie" type="password" autocomplete="off" required placeholder="oauth2_4/…">
+      <p id="keep-form-error" class="small imp-error" hidden></p>
+      <div class="item-actions">
+        <button id="keep-close-2" class="btn secondary" type="button">Schließen</button>
+        <button id="keep-connect" class="btn primary" type="submit">Verbinden</button>
+      </div>
+    </form>
+  </div>
 </dialog>
 
 <dialog id="imp-dialog" class="item-dialog" aria-labelledby="imp-h">

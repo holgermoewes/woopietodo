@@ -16,6 +16,7 @@ import { ensureMailtrapSetup, mailStatus, verifySignature, processEvent, checkIn
 import { seedIfEmpty } from './lib/seed.js';
 import { shopState, addItems, checkItem, undoItem, updateItem, deleteItem, clearGot, findItem, migrateShoppingTasks } from './lib/shop.js';
 import { logKeyStatus } from './lib/keys.js';
+import { cleanMailText } from './lib/mailtext.js';
 import { berlinToday, isIsoDate } from './lib/dates.js';
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
@@ -104,7 +105,7 @@ function publicAttachment(a) {
   return {
     id: a.id, type: a.type, source: a.source, kind: a.kind || null, summary: a.summary || null,
     qr: a.qr || null, name: a.name || null, mime: a.mime || null,
-    mailSubject: a.mailSubject || null, mailFrom: a.mailFrom || null, text: a.text || null,
+    mailSubject: a.mailSubject || null, mailFrom: a.mailFrom || null, text: a.type === 'mail' ? (cleanMailText(a.text) || null) : (a.text || null),
     addedBy: a.addedBy || null, addedAt: a.addedAt || null, hasFile: Boolean(a.file), hasPreview: Boolean(a.previewFile),
   };
 }

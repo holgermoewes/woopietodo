@@ -117,6 +117,7 @@ function publicTask(t) {
   return {
     id: t.id, title: t.title, createdAt: t.createdAt, createdBy: t.createdBy, due: t.due,
     assignee: t.assignee, note: t.note || '', done: t.done, doneAt: t.doneAt, doneBy: t.doneBy,
+    starredAt: t.starredAt || null,
     audioCaptureId: t.audioCaptureId || null, example: Boolean(t.example),
     attachments: (t.attachments || []).map(publicAttachment),
   };
@@ -230,6 +231,8 @@ app.patch('/api/tasks/:id', (req, res) => {
   const b = req.body || {};
   if (typeof b.title === 'string' && b.title.trim()) task.title = b.title.trim().slice(0, 200);
   if ('due' in b) task.due = isIsoDate(b.due) ? b.due : null;
+  // Stern: oben in „Aktuell“; die Zeit bestimmt die Reihenfolge dort
+  if ('starred' in b) task.starredAt = b.starred ? (task.starredAt || new Date().toISOString()) : null;
   if ('assignee' in b) task.assignee = USERS.includes(b.assignee) ? b.assignee : null;
   if (typeof b.note === 'string') task.note = b.note.trim().slice(0, 2000);
   if ('done' in b) {

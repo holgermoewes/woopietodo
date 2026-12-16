@@ -985,3 +985,15 @@ body::before { transform: translateZ(0); will-change: transform; }
 .memo-actions { display: flex; column-gap: 20px; }
 .text-btn.soft { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .ask-go.recording, .ask-dots span { animation: none; } }
+
+/* Stern und „Aktuell“ */
+.star-btn { width: 44px; height: 44px; flex: none; margin-right: -10px; border: 0; border-radius: 50%; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center; color: #9AA0A6; }
+.star-btn svg { width: 22px; height: 22px; transition: transform .18s cubic-bezier(.3, 1.6, .5, 1); }
+.star-btn:active svg { transform: scale(.85); }
+.star-btn[aria-pressed="true"] { color: var(--fire); }
+.star-btn[aria-pressed="true"] svg { fill: currentColor; transform: scale(1.06); }
+.star-btn:focus-visible { outline: 2px solid var(--fire); }
+.group-star { display: inline-flex; vertical-align: -1px; margin-right: 6px; color: var(--fire); }
+.group-star svg { width: 15px; height: 15px; fill: currentColor; stroke: currentColor; }
+.group .task.pinned { box-shadow: 0 0 0 1px #F0D3C4, 0 2px 8px rgba(199, 90, 46, .10); }
+@media (prefers-reduced-motion: reduce) { .star-btn svg { transition: none; } }

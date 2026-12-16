@@ -64,6 +64,12 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
 - „Irgendwann“ (eine eingeklappte Gruppe für Aufgaben ohne Eile) gab es nur in 0.5.0. Holger hat es in 0.5.1
   wieder verworfen: Es bleibt bei der normalen Liste, Aufgaben haben einen Termin oder eben nicht. Nicht wieder
   vorschlagen. Beim Start entfernt der Server die alten Felder `someday`/`somedayAt`.
+- Stern und „Aktuell“ (seit 0.5.2): Rechts auf jeder offenen Karte ein Stern (`.star-btn`), direkt antippbar.
+  `PATCH /api/tasks/:id {starred}` setzt `starredAt` (bleibt beim erneuten Setzen erhalten). Markierte Aufgaben stehen
+  ganz oben in der Gruppe „Aktuell“ (rotes Sternchen vor der Überschrift, Karte mit zartem roten Rand `.pinned`),
+  sortiert nach `starredAt`, und fehlen dafür in „Mit Termin“/„Alles andere“. Ohne Stern gibt es die Gruppe nicht.
+  Der Stern gilt für beide Nutzer. Umschalten passiert sofort im Browser, dann Abgleich mit dem Server.
+  „Aktuell“ scrollt mit, klebt nicht oben (Holger hat das so gelassen).
 - Gemerkt (seit 0.5.0): Reine Infos ohne etwas zu tun („Oma wünscht sich einen Fotokalender“) speichert Claude in
   `db.memos`, nicht als Aufgabe. Sie sind auf der Startseite unsichtbar, erscheinen in der Übersicht nach dem
   Einsprechen unter „Gemerkt“ und im Menü unter „Alles Gemerkte“ (mit „Zur Aufgabe“ und „Löschen“).
@@ -90,7 +96,7 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
 - Farben: Rot `#C75A2E`, kleine rote Schrift `#A84A22`, Grün `#6E7A3F`.
   Hintergrund-Verlauf „Petrol zart“: `linear-gradient(180deg,#F5F2EA 0%,#E3E9E6 55%,#CCDADD 100%)`.
 - Aufgaben: jede eine eigene weiße Karte (8 px Abstand, leichter Schatten), Gruppen
-  „Mit Termin“ (nach Frist) und „Alles andere“ (neueste zuerst).
+  „Aktuell“ (mit Stern), „Mit Termin“ (nach Frist) und „Alles andere“ (neueste zuerst). Stern rechts: leer grau `#9AA0A6`, gesetzt rot `#C75A2E`.
 - Tusch und Konfetti beim Erledigen bleiben.
 - Einkauf: eigener Reiter mit Kacheln (3 Spalten), Name oben links mit automatisch kleinerer Schrift, Menge unten.
 - Fenster (Unterlagen, Eingesprochenes, Frag die App) gleiten schnell von unten herein und wieder hinaus,
@@ -128,10 +134,6 @@ Im Repo gibt es keine Tests. Bisher wurde so geprüft:
 - Echte Geräte und echte Dienste kann nur Holger prüfen. Das immer dazusagen.
 
 ## Offene Ideen (nur auf Wunsch)
-
-- Stern und „Aktuell“: Holger will auf der Übersicht per Stern (rechts auf der Karte, ohne „Ändern“)
-  Aufgaben in einen oben angehefteten Bereich „Aktuell“ holen. Klick-Dummy „Stern-Handy“ im Canvas,
-  wartet auf sein Okay.
 
 - Kurzbefehl fürs iPhone: Diktat über einer anderen App (z. B. Rezept) oder Text aus dem
   Teilen-Menü an WoopieTodo schicken. Braucht einen eigenen Eingang mit Geheimschlüssel.

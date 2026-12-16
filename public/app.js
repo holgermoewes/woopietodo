@@ -111,6 +111,21 @@ const userAvatar = (name, size) => h('span', { html: avatar(name, state.users, s
 
 // ---------- Aktionen ----------
 
+// Stern sofort umschalten (ohne auf den Server zu warten), danach abgleichen.
+async function toggleStar(t) {
+  const on = !t.starredAt;
+  t.starredAt = on ? new Date().toISOString() : null;
+  flash(t.id);
+  render(true);
+  try {
+    await api(`/api/tasks/${t.id}`, { method: 'PATCH', json: { starred: on } });
+  } catch (err) {
+    t.starredAt = on ? null : new Date().toISOString();
+    toast(err.network ? 'Gerade keine Verbindung. Der Stern hat nicht geklappt.' : err.message);
+  }
+  refresh(true);
+}
+
 async function patch(id, changes, message) {
   try {
     await api(`/api/tasks/${id}`, { method: 'PATCH', json: changes });
@@ -229,7 +244,7 @@ function taskEl(t) {
   const isOpen = openIds.has(t.id);
   const isEditing = edit?.id === t.id;
   const art = h('article', {
-    class: `task${t.done ? ' done' : ''}${isOpen ? ' open' : ''}${isEditing ? ' editing' : ''}${flashIds.has(t.id) ? ' flash' : ''}`,
+    class: `task${t.done ? ' done' : ''}${t.starredAt && !t.done ? ' pinned' : ''}${isOpen ? ' open' : ''}${isEditing ? ' editing' : ''}${flashIds.has(t.id) ? ' flash' : ''}`,
     'data-id': t.id,
   });
   const check = h('button', {
@@ -248,6 +263,15 @@ function taskEl(t) {
   const row = h('div', { class: 'row' }, check, main);
   if (t.attachments.some((a) => a.qr)) row.append(h('span', { class: 'badge', role: 'img', 'aria-label': 'Mit QR-Code', html: ICON.qr }));
   else if (t.attachments.length) row.append(h('span', { class: 'badge', role: 'img', 'aria-label': 'Mit Unterlage', html: ICON.clip }));
+  if (!t.done) {
+    const on = Boolean(t.starredAt);
+    row.append(h('button', {
+      class: 'star-btn', type: 'button', 'aria-pressed': String(on),
+      'aria-label': on ? `Aus „Aktuell“ nehmen: ${t.title}` : `Nach „Aktuell“: ${t.title}`,
+      html: ICON.star,
+      onclick: (e) => { e.stopPropagation(); toggleStar(t); },
+    }));
+  }
   art.append(row);
 
   if (isOpen && !isEditing) {
@@ -440,13 +464,16 @@ function render(force = false) {
 
   // Zwei Gruppen: mit Termin (nächster zuerst) und alles andere (neueste zuerst).
   const open = state.tasks.filter((t) => !t.done || celebrating.has(t.id));
-  const dated = open.filter((t) => t.due).sort((a, b) => a.due.localeCompare(b.due) || a.createdAt.localeCompare(b.createdAt));
-  const rest = open.filter((t) => !t.due).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // Mit Stern: oben in „Aktuell“, in der Reihenfolge des Markierens
+  const starred = open.filter((t) => t.starredAt && !t.done).sort((a, b) => a.starredAt.localeCompare(b.starredAt));
+  const unstarred = open.filter((t) => !(t.starredAt && !t.done));
+  const dated = unstarred.filter((t) => t.due).sort((a, b) => a.due.localeCompare(b.due) || a.createdAt.localeCompare(b.createdAt));
+  const rest = unstarred.filter((t) => !t.due).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const done = state.tasks.filter((t) => t.done && !celebrating.has(t.id)).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
-  const group = (title, list) => (list.length ? h('section', { class: 'tgroup', 'aria-label': title },
-    h('h2', { class: 'group-title' }, title), h('div', { class: 'group' }, list.map(taskEl))) : null);
+  const group = (title, list, icon) => (list.length ? h('section', { class: `tgroup${icon ? ' star-group' : ''}`, 'aria-label': title },
+    h('h2', { class: 'group-title' }, icon ? h('span', { class: 'group-star', html: ICON.star }) : null, title), h('div', { class: 'group' }, list.map(taskEl))) : null);
   fill($('#now'), open.length
-    ? [group('Mit Termin', dated), group('Alles andere', rest)]
+    ? [group('Aktuell', starred, true), group('Mit Termin', dated), group('Alles andere', rest)]
     : [h('p', { class: 'empty' }, 'Gerade steht nichts an. Neue Aufgabe? Einfach losreden.')]);
 
   const dt = $('#done-toggle');

@@ -43,7 +43,7 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
 - Daten: eine JSON-Datei `db.json` in `DATA_DIR` (`lib/store.js`: `getDb()`, `save()`, `newId()`).
   Dateien (Anhänge, Vorschaubilder, Audio) im Unterordner daneben.
 - KI: Claude Messages API (`claude-haiku-5-5`, änderbar über `CLAUDE_MODEL`) mit erzwungenem Tool
-  `eintraege_speichern` (`lib/ai.js`). Jede Aufgabe hat dort `titel`, `frist`, `notiz` und `irgendwann`,
+  `eintraege_speichern` (`lib/ai.js`). Jede Aufgabe hat dort `titel`, `frist` und `notiz`,
   dazu gibt es die Listen `einkauf` und `merken`. OpenAI Whisper für Spracherkennung. Ohne Schlüssel gibt es
   einfache Ersatzwege, die App läuft dann weiter.
 - Mail-Eingang: Mailtrap Inbound (`lib/mailtrap.js`), Webhook und Abruf alle 2 Minuten. Die Originalmail
@@ -61,12 +61,9 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   Zerlegen ohne KI (`fallbackSplit`) versteht nur die Signalwörter, auch wenn das Diktat nach dem
   Signalwort einen Punkt setzt („…, Notiz. Rotes Band …“). „Hinweisschild“ zählt nicht als Signalwort.
   Die Notiz steht wie gewohnt auf der Karte, die Übersicht nach dem Einsprechen zeigt sie nicht.
-- Irgendwann (seit 0.5.0): Aufgaben mit `someday: true` (und `somedayAt`) stehen unten in einer eingeklappten
-  Gruppe „Irgendwann“, blasser und flacher, und zählen nicht in die Zahl am Reiter. Claude setzt das nur bei vagen
-  Sachen ohne Eile („irgendwie noch Sylt buchen“), nie bei einer Frist; der Server nimmt `someday` weg, sobald eine
-  Frist gesetzt wird. Einmal pro Woche (je Gerät, localStorage `wt-later-nudge`) der Hinweis „… liegen hier seit über
-  einer Woche. Noch aktuell?“. In den Details: „Termin geben“ (öffnet Ändern) und „Jetzt angehen“. Im Ändern-Fenster
-  ist „Irgendwann“ ein Chip neben den Fristen.
+- „Irgendwann“ (eine eingeklappte Gruppe für Aufgaben ohne Eile) gab es nur in 0.5.0. Holger hat es in 0.5.1
+  wieder verworfen: Es bleibt bei der normalen Liste, Aufgaben haben einen Termin oder eben nicht. Nicht wieder
+  vorschlagen. Beim Start entfernt der Server die alten Felder `someday`/`somedayAt`.
 - Gemerkt (seit 0.5.0): Reine Infos ohne etwas zu tun („Oma wünscht sich einen Fotokalender“) speichert Claude in
   `db.memos`, nicht als Aufgabe. Sie sind auf der Startseite unsichtbar, erscheinen in der Übersicht nach dem
   Einsprechen unter „Gemerkt“ und im Menü unter „Alles Gemerkte“ (mit „Zur Aufgabe“ und „Löschen“).
@@ -93,7 +90,7 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
 - Farben: Rot `#C75A2E`, kleine rote Schrift `#A84A22`, Grün `#6E7A3F`.
   Hintergrund-Verlauf „Petrol zart“: `linear-gradient(180deg,#F5F2EA 0%,#E3E9E6 55%,#CCDADD 100%)`.
 - Aufgaben: jede eine eigene weiße Karte (8 px Abstand, leichter Schatten), Gruppen
-  „Mit Termin“ (nach Frist), „Alles andere“ (neueste zuerst) und eingeklappt „Irgendwann“ (Karten `#FBF8F2`, Rahmen statt Schatten).
+  „Mit Termin“ (nach Frist) und „Alles andere“ (neueste zuerst).
 - Tusch und Konfetti beim Erledigen bleiben.
 - Einkauf: eigener Reiter mit Kacheln (3 Spalten), Name oben links mit automatisch kleinerer Schrift, Menge unten.
 - Fenster (Unterlagen, Eingesprochenes, Frag die App) gleiten schnell von unten herein und wieder hinaus,
@@ -101,7 +98,8 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
 - App-Symbol (seit 0.4.14, Vorschlag B „Petrol zart“ im Canvas): Hintergrund-Verlauf Petrol zart, weißes
   abgerundetes Quadrat mit rotem Häkchen `#C75A2E`. Dateien `public/icon.svg` (mit runden Ecken, für den Browser-Tab),
   `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` (eckig, ohne Transparenz).
-- Abgelehnt, nicht wieder vorschlagen: Kategorie-Symbole, Farbpunkte, Kaufschriften wie Hillstown.
+- Abgelehnt, nicht wieder vorschlagen: Kategorie-Symbole, Farbpunkte, Kaufschriften wie Hillstown,
+  eigener Notizen-Reiter, Gruppe „Irgendwann“.
 
 ## iPhone-Stolperfallen (alle schon einmal aufgetreten)
 
@@ -130,6 +128,10 @@ Im Repo gibt es keine Tests. Bisher wurde so geprüft:
 - Echte Geräte und echte Dienste kann nur Holger prüfen. Das immer dazusagen.
 
 ## Offene Ideen (nur auf Wunsch)
+
+- Stern und „Aktuell“: Holger will auf der Übersicht per Stern (rechts auf der Karte, ohne „Ändern“)
+  Aufgaben in einen oben angehefteten Bereich „Aktuell“ holen. Klick-Dummy „Stern-Handy“ im Canvas,
+  wartet auf sein Okay.
 
 - Kurzbefehl fürs iPhone: Diktat über einer anderen App (z. B. Rezept) oder Text aus dem
   Teilen-Menü an WoopieTodo schicken. Braucht einen eigenen Eingang mit Geheimschlüssel.

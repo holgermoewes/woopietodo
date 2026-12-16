@@ -117,7 +117,6 @@ function publicTask(t) {
   return {
     id: t.id, title: t.title, createdAt: t.createdAt, createdBy: t.createdBy, due: t.due,
     assignee: t.assignee, note: t.note || '', done: t.done, doneAt: t.doneAt, doneBy: t.doneBy,
-    someday: Boolean(t.someday), somedayAt: t.somedayAt || null,
     audioCaptureId: t.audioCaptureId || null, example: Boolean(t.example),
     attachments: (t.attachments || []).map(publicAttachment),
   };
@@ -231,11 +230,6 @@ app.patch('/api/tasks/:id', (req, res) => {
   const b = req.body || {};
   if (typeof b.title === 'string' && b.title.trim()) task.title = b.title.trim().slice(0, 200);
   if ('due' in b) task.due = isIsoDate(b.due) ? b.due : null;
-  if ('someday' in b) {
-    task.someday = Boolean(b.someday);
-    task.somedayAt = task.someday ? new Date().toISOString() : null;
-  }
-  if (task.due && task.someday) { task.someday = false; task.somedayAt = null; } // mit Termin nie „irgendwann“
   if ('assignee' in b) task.assignee = USERS.includes(b.assignee) ? b.assignee : null;
   if (typeof b.note === 'string') task.note = b.note.trim().slice(0, 2000);
   if ('done' in b) {
@@ -436,6 +430,12 @@ app.use(express.static(PUBLIC, { index: 'index.html' }));
 
 seedIfEmpty();
 migrateShoppingTasks();
+// „Irgendwann“ gab es nur in 0.5.0: solche Aufgaben stehen wieder ganz normal in der Liste.
+{
+  let n = 0;
+  for (const t of getDb().tasks) if ('someday' in t || 'somedayAt' in t) { delete t.someday; delete t.somedayAt; n += 1; }
+  if (n) { save(); console.log(`Irgendwann aufgelöst: ${n} Aufgabe(n) wieder normal.`); }
+}
 startKeepSync();
 setTimeout(() => rescanStoredPdfs().catch((err) => console.error('PDFs durchsuchen:', err.message)), 3000);
 

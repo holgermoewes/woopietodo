@@ -229,7 +229,7 @@ function taskEl(t) {
   const isOpen = openIds.has(t.id);
   const isEditing = edit?.id === t.id;
   const art = h('article', {
-    class: `task${t.done ? ' done' : ''}${t.someday && !t.due && !t.done ? ' later' : ''}${isOpen ? ' open' : ''}${isEditing ? ' editing' : ''}${flashIds.has(t.id) ? ' flash' : ''}`,
+    class: `task${t.done ? ' done' : ''}${isOpen ? ' open' : ''}${isEditing ? ' editing' : ''}${flashIds.has(t.id) ? ' flash' : ''}`,
     'data-id': t.id,
   });
   const check = h('button', {
@@ -260,14 +260,6 @@ function taskEl(t) {
       if (!t.done && state.ai.voice) details.append(h('button', { class: 'btn secondary', type: 'button', onclick: () => retryCapture(t.audioCaptureId) }, 'Nochmal automatisch umwandeln'));
     }
     const actions = h('div', { class: 'actions' });
-    if (!t.done && t.someday && !t.due) {
-      actions.append(
-        h('button', { class: 'text-btn accent', type: 'button', onclick: () => startEdit(t, 'due') }, 'Termin geben'),
-        h('button', { class: 'text-btn', type: 'button', onclick: () => { flash(t.id); patch(t.id, { someday: false }, 'Steht jetzt bei „Alles andere“.'); } }, 'Jetzt angehen'));
-      details.append(actions);
-      art.append(details);
-      return art;
-    }
     if (!t.done) {
       if (t.assignee === state.me) {
         actions.append(h('button', { class: 'text-btn accent', type: 'button', onclick: () => patch(t.id, { assignee: null }) }, 'Abgeben'));
@@ -285,12 +277,12 @@ function taskEl(t) {
 
 // ---------- Ändern ----------
 
-function startEdit(t, focus) {
-  edit = { id: t.id, title: t.title, due: t.due || '', assignee: t.assignee || '', note: t.note || '', someday: Boolean(t.someday && !t.due), removeAtt: new Set(), confirmDelete: false, focus };
+function startEdit(t) {
+  edit = { id: t.id, title: t.title, due: t.due || '', assignee: t.assignee || '', note: t.note || '', removeAtt: new Set(), confirmDelete: false };
   openIds.delete(t.id);
   render(true);
   setBackdrop(window.matchMedia('(max-width: 899px)').matches);
-  if (focus !== 'due') setTimeout(() => document.querySelector('.task.editing .edit input')?.focus({ preventScroll: true }), 50);
+  setTimeout(() => document.querySelector('.task.editing .edit input')?.focus({ preventScroll: true }), 50);
 }
 function endEdit() {
   edit = null;
@@ -311,21 +303,17 @@ function editEl(t) {
   for (const [date, label] of quick) {
     chips.append(h('button', {
       type: 'button', 'aria-pressed': String(edit.due === date),
-      onclick: () => { edit.due = date; edit.someday = false; refreshEdit(); },
+      onclick: () => { edit.due = date; refreshEdit(); },
     }, label));
   }
   const isCustom = edit.due && !quick.some(([d]) => d === edit.due);
   const dateIn = h('input', {
     type: 'date', class: 'date-chip', value: edit.due || '', 'aria-label': 'Datum wählen',
     style: isCustom ? 'border-color: var(--sea); background: var(--sea-soft)' : null,
-    onchange: (e) => { edit.due = e.target.value; if (edit.due) edit.someday = false; refreshEdit(); },
+    onchange: (e) => { edit.due = e.target.value; refreshEdit(); },
   });
   chips.append(dateIn);
-  // Ohne Eile: kein Termin, unten bei „Irgendwann“
-  chips.append(h('button', {
-    type: 'button', 'aria-pressed': String(Boolean(edit.someday)), class: 'someday-chip',
-    onclick: () => { edit.someday = !edit.someday; if (edit.someday) edit.due = ''; refreshEdit(); },
-  }, 'Irgendwann'));
+
 
   const who = h('div', { class: 'who-chips' });
   for (const name of ['', ...state.users]) {
@@ -374,7 +362,7 @@ function editEl(t) {
     class: 'edit',
     onsubmit: async (e) => {
       e.preventDefault();
-      const changes = { title: edit.title, due: edit.due || null, assignee: edit.assignee || null, note: edit.note, someday: Boolean(edit.someday && !edit.due) };
+      const changes = { title: edit.title, due: edit.due || null, assignee: edit.assignee || null, note: edit.note };
       const removals = [...edit.removeAtt];
       try {
         await api(`/api/tasks/${t.id}`, { method: 'PATCH', json: changes });
@@ -451,19 +439,15 @@ function render(force = false) {
   }
 
   // Zwei Gruppen: mit Termin (nächster zuerst) und alles andere (neueste zuerst).
-  const openAll = state.tasks.filter((t) => !t.done || celebrating.has(t.id));
-  const later = openAll.filter((t) => t.someday && !t.due).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const open = openAll.filter((t) => !(t.someday && !t.due));
+  const open = state.tasks.filter((t) => !t.done || celebrating.has(t.id));
   const dated = open.filter((t) => t.due).sort((a, b) => a.due.localeCompare(b.due) || a.createdAt.localeCompare(b.createdAt));
   const rest = open.filter((t) => !t.due).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const done = state.tasks.filter((t) => t.done && !celebrating.has(t.id)).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
   const group = (title, list) => (list.length ? h('section', { class: 'tgroup', 'aria-label': title },
     h('h2', { class: 'group-title' }, title), h('div', { class: 'group' }, list.map(taskEl))) : null);
-  fill($('#now'),
-    open.length
-      ? [group('Mit Termin', dated), group('Alles andere', rest)]
-      : h('p', { class: 'empty' }, 'Gerade steht nichts an. Neue Aufgabe? Einfach losreden.'),
-    laterGroup(later));
+  fill($('#now'), open.length
+    ? [group('Mit Termin', dated), group('Alles andere', rest)]
+    : [h('p', { class: 'empty' }, 'Gerade steht nichts an. Neue Aufgabe? Einfach losreden.')]);
 
   const dt = $('#done-toggle');
   dt.hidden = !done.length;
@@ -477,33 +461,6 @@ function render(force = false) {
   renderCaptures();
   renderTabs();
   if (tab === 'shop') renderShop();
-}
-
-// ---------- Irgendwann ----------
-// Aufgaben ohne Eile: eingeklappt unten, zählen nicht am Reiter mit.
-// Einmal pro Woche ein Hinweis, wenn dort etwas länger als eine Woche liegt.
-const WEEK = 7 * 24 * 60 * 60 * 1000;
-const laterOpen = () => store.get('wt-later-open') === true;
-function laterNudge(list) {
-  if (laterOpen() || !list.length) return 0;
-  const last = Number(store.get('wt-later-nudge') || 0);
-  if (Date.now() - last < WEEK) return 0;
-  return list.filter((t) => Date.now() - Date.parse(t.somedayAt || t.createdAt) > WEEK).length;
-}
-function laterGroup(list) {
-  if (!list.length) return null;
-  const isOpen = laterOpen();
-  const stale = laterNudge(list);
-  const toggle = h('button', {
-    class: 'later-toggle', type: 'button', 'aria-expanded': String(isOpen),
-    onclick: () => { store.set('wt-later-open', !isOpen); if (!isOpen) store.set('wt-later-nudge', Date.now()); render(true); },
-  }, h('span', { class: 'group-title' }, 'Irgendwann ', h('span', { class: 'later-count' }, String(list.length))),
-  h('span', { class: 'later-fold' }, isOpen ? 'Einklappen' : 'Zeigen'));
-  const nudge = stale ? h('div', { class: 'later-nudge' },
-    h('span', null, `${stale} ${stale === 1 ? 'Ding liegt' : 'Dinge liegen'} hier seit über einer Woche. Noch aktuell?`),
-    h('button', { type: 'button', onclick: () => { store.set('wt-later-open', true); store.set('wt-later-nudge', Date.now()); render(true); } }, 'Durchsehen')) : null;
-  return h('section', { class: 'tgroup later-group', 'aria-label': 'Irgendwann' }, toggle, nudge,
-    isOpen ? h('div', { class: 'group' }, list.map(taskEl)) : null);
 }
 
 function renderMail() {
@@ -948,7 +905,7 @@ function renderShop() {
 
 function renderTabs() {
   if (!state) return;
-  const openTasks = state.tasks.filter((t) => !t.done && !(t.someday && !t.due));
+  const openTasks = state.tasks.filter((t) => !t.done);
   seen[tab] = nowIso();
   store.set(`wt-seen-${tab}`, seen[tab]);
   const newShop = tab === 'shop' ? 0 : state.shop.items.filter((x) => String(x.addedAt) > seen.shop).length;
@@ -1099,7 +1056,6 @@ function sortedSummary(c) {
   if (!s) return `${c.taskTitles.length} ${c.taskTitles.length === 1 ? 'Aufgabe' : 'Aufgaben'} notiert`;
   const parts = [];
   if (s.tasks.length) parts.push(`${s.tasks.length} ${s.tasks.length === 1 ? 'Aufgabe' : 'Aufgaben'}`);
-  if (s.later?.length) parts.push(`${s.later.length} für irgendwann`);
   if (s.memos?.length) parts.push(`${s.memos.length} gemerkt`);
   const shopN = s.added.length + s.merged.length;
   if (shopN) parts.push(`${shopN} ${shopN === 1 ? 'Einkauf' : 'Einkäufe'}`);
@@ -1116,11 +1072,10 @@ function showSorted(cap) {
       s.merged.length ? h('span', { class: 'chip-same' }, `Stand schon drauf: ${s.merged.join(', ')}`) : null,
     ]) : null,
     s.tasks.length ? group('Aufgaben', s.tasks.map((x) => h('span', { class: 'chip-task' }, `+ ${x}`))) : null,
-    s.later?.length ? group('Irgendwann', s.later.map((x) => h('span', { class: 'chip-later' }, `+ ${x}`))) : null,
     s.memos?.length ? group('Gemerkt', s.memos.map((x) => h('span', { class: 'chip-memo' }, x))) : null,
   );
   const other = tab === 'shop' ? 'todo' : 'shop';
-  const hasOther = other === 'shop' ? s.added.length + s.merged.length > 0 : s.tasks.length + (s.later?.length || 0) > 0;
+  const hasOther = other === 'shop' ? s.added.length + s.merged.length > 0 : s.tasks.length > 0;
   const btn = $('#sorted-other');
   btn.hidden = !hasOther;
   btn.textContent = other === 'shop' ? 'Zur Einkaufsliste' : 'Zu den Aufgaben';

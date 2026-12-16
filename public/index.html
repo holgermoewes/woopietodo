@@ -23,11 +23,13 @@
       <p id="sub" class="muted"></p>
     </div>
     <div class="top-actions">
+      <button id="ask-btn" class="ask-btn" type="button" aria-label="Frag die App"></button>
       <button id="menu-btn" class="menu-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Menü"></button>
       <div id="menu" class="menu" hidden>
         <button id="kitchen" class="menu-item" type="button" aria-pressed="false">Bildschirm anlassen</button>
         <button id="menu-captures" class="menu-item" type="button">Zuletzt eingesprochen</button>
         <button id="menu-import" class="menu-item" type="button">Unterlagen &amp; Mail-Adresse</button>
+        <button id="menu-memos" class="menu-item" type="button">Alles Gemerkte</button>
         <button id="menu-keep" class="menu-item" type="button">Google Keep</button>
         <button id="logout" class="menu-item soft-item" type="button">Abmelden</button>
       </div>
@@ -148,6 +150,17 @@
           <button id="close-captures" class="icon-btn" type="button" aria-label="Schließen"></button>
         </div>
         <div id="capture-body"></div>
+      </section>
+      <section id="ask-panel" class="panel ask-panel sheet" aria-labelledby="h-ask">
+        <div class="sheet-head">
+          <h2 id="h-ask" class="sheet-title">Frag die App</h2>
+          <button id="close-ask" class="icon-btn" type="button" aria-label="Schließen"></button>
+        </div>
+        <form id="ask-form" class="ask-form" autocomplete="off">
+          <input id="ask-q" class="field" type="search" enterkeyhint="search" maxlength="500" placeholder="z. B. Was wollte Oma zu Weihnachten?" aria-label="Frage">
+          <button id="ask-go" class="ask-go" type="button" aria-label="Frage einsprechen"></button>
+        </form>
+        <div id="ask-body" class="ask-body"></div>
       </section>
     </aside>
   </main>

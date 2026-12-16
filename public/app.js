@@ -229,7 +229,7 @@ function taskEl(t) {
   const isOpen = openIds.has(t.id);
   const isEditing = edit?.id === t.id;
   const art = h('article', {
-    class: `task${t.done ? ' done' : ''}${isOpen ? ' open' : ''}${isEditing ? ' editing' : ''}${flashIds.has(t.id) ? ' flash' : ''}`,
+    class: `task${t.done ? ' done' : ''}${t.someday && !t.due && !t.done ? ' later' : ''}${isOpen ? ' open' : ''}${isEditing ? ' editing' : ''}${flashIds.has(t.id) ? ' flash' : ''}`,
     'data-id': t.id,
   });
   const check = h('button', {
@@ -260,6 +260,14 @@ function taskEl(t) {
       if (!t.done && state.ai.voice) details.append(h('button', { class: 'btn secondary', type: 'button', onclick: () => retryCapture(t.audioCaptureId) }, 'Nochmal automatisch umwandeln'));
     }
     const actions = h('div', { class: 'actions' });
+    if (!t.done && t.someday && !t.due) {
+      actions.append(
+        h('button', { class: 'text-btn accent', type: 'button', onclick: () => startEdit(t, 'due') }, 'Termin geben'),
+        h('button', { class: 'text-btn', type: 'button', onclick: () => { flash(t.id); patch(t.id, { someday: false }, 'Steht jetzt bei „Alles andere“.'); } }, 'Jetzt angehen'));
+      details.append(actions);
+      art.append(details);
+      return art;
+    }
     if (!t.done) {
       if (t.assignee === state.me) {
         actions.append(h('button', { class: 'text-btn accent', type: 'button', onclick: () => patch(t.id, { assignee: null }) }, 'Abgeben'));
@@ -277,12 +285,12 @@ function taskEl(t) {
 
 // ---------- Ändern ----------
 
-function startEdit(t) {
-  edit = { id: t.id, title: t.title, due: t.due || '', assignee: t.assignee || '', note: t.note || '', removeAtt: new Set(), confirmDelete: false };
+function startEdit(t, focus) {
+  edit = { id: t.id, title: t.title, due: t.due || '', assignee: t.assignee || '', note: t.note || '', someday: Boolean(t.someday && !t.due), removeAtt: new Set(), confirmDelete: false, focus };
   openIds.delete(t.id);
   render(true);
   setBackdrop(window.matchMedia('(max-width: 899px)').matches);
-  setTimeout(() => document.querySelector('.task.editing .edit input')?.focus({ preventScroll: true }), 50);
+  if (focus !== 'due') setTimeout(() => document.querySelector('.task.editing .edit input')?.focus({ preventScroll: true }), 50);
 }
 function endEdit() {
   edit = null;
@@ -303,16 +311,21 @@ function editEl(t) {
   for (const [date, label] of quick) {
     chips.append(h('button', {
       type: 'button', 'aria-pressed': String(edit.due === date),
-      onclick: () => { edit.due = date; refreshEdit(); },
+      onclick: () => { edit.due = date; edit.someday = false; refreshEdit(); },
     }, label));
   }
   const isCustom = edit.due && !quick.some(([d]) => d === edit.due);
   const dateIn = h('input', {
     type: 'date', class: 'date-chip', value: edit.due || '', 'aria-label': 'Datum wählen',
     style: isCustom ? 'border-color: var(--sea); background: var(--sea-soft)' : null,
-    onchange: (e) => { edit.due = e.target.value; refreshEdit(); },
+    onchange: (e) => { edit.due = e.target.value; if (edit.due) edit.someday = false; refreshEdit(); },
   });
   chips.append(dateIn);
+  // Ohne Eile: kein Termin, unten bei „Irgendwann“
+  chips.append(h('button', {
+    type: 'button', 'aria-pressed': String(Boolean(edit.someday)), class: 'someday-chip',
+    onclick: () => { edit.someday = !edit.someday; if (edit.someday) edit.due = ''; refreshEdit(); },
+  }, 'Irgendwann'));
 
   const who = h('div', { class: 'who-chips' });
   for (const name of ['', ...state.users]) {
@@ -361,7 +374,7 @@ function editEl(t) {
     class: 'edit',
     onsubmit: async (e) => {
       e.preventDefault();
-      const changes = { title: edit.title, due: edit.due || null, assignee: edit.assignee || null, note: edit.note };
+      const changes = { title: edit.title, due: edit.due || null, assignee: edit.assignee || null, note: edit.note, someday: Boolean(edit.someday && !edit.due) };
       const removals = [...edit.removeAtt];
       try {
         await api(`/api/tasks/${t.id}`, { method: 'PATCH', json: changes });
@@ -438,15 +451,19 @@ function render(force = false) {
   }
 
   // Zwei Gruppen: mit Termin (nächster zuerst) und alles andere (neueste zuerst).
-  const open = state.tasks.filter((t) => !t.done || celebrating.has(t.id));
+  const openAll = state.tasks.filter((t) => !t.done || celebrating.has(t.id));
+  const later = openAll.filter((t) => t.someday && !t.due).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const open = openAll.filter((t) => !(t.someday && !t.due));
   const dated = open.filter((t) => t.due).sort((a, b) => a.due.localeCompare(b.due) || a.createdAt.localeCompare(b.createdAt));
   const rest = open.filter((t) => !t.due).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const done = state.tasks.filter((t) => t.done && !celebrating.has(t.id)).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
   const group = (title, list) => (list.length ? h('section', { class: 'tgroup', 'aria-label': title },
     h('h2', { class: 'group-title' }, title), h('div', { class: 'group' }, list.map(taskEl))) : null);
-  fill($('#now'), open.length
-    ? [group('Mit Termin', dated), group('Alles andere', rest)]
-    : [h('p', { class: 'empty' }, 'Gerade steht nichts an. Neue Aufgabe? Einfach losreden.')]);
+  fill($('#now'),
+    open.length
+      ? [group('Mit Termin', dated), group('Alles andere', rest)]
+      : h('p', { class: 'empty' }, 'Gerade steht nichts an. Neue Aufgabe? Einfach losreden.'),
+    laterGroup(later));
 
   const dt = $('#done-toggle');
   dt.hidden = !done.length;
@@ -460,6 +477,33 @@ function render(force = false) {
   renderCaptures();
   renderTabs();
   if (tab === 'shop') renderShop();
+}
+
+// ---------- Irgendwann ----------
+// Aufgaben ohne Eile: eingeklappt unten, zählen nicht am Reiter mit.
+// Einmal pro Woche ein Hinweis, wenn dort etwas länger als eine Woche liegt.
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+const laterOpen = () => store.get('wt-later-open') === true;
+function laterNudge(list) {
+  if (laterOpen() || !list.length) return 0;
+  const last = Number(store.get('wt-later-nudge') || 0);
+  if (Date.now() - last < WEEK) return 0;
+  return list.filter((t) => Date.now() - Date.parse(t.somedayAt || t.createdAt) > WEEK).length;
+}
+function laterGroup(list) {
+  if (!list.length) return null;
+  const isOpen = laterOpen();
+  const stale = laterNudge(list);
+  const toggle = h('button', {
+    class: 'later-toggle', type: 'button', 'aria-expanded': String(isOpen),
+    onclick: () => { store.set('wt-later-open', !isOpen); if (!isOpen) store.set('wt-later-nudge', Date.now()); render(true); },
+  }, h('span', { class: 'group-title' }, 'Irgendwann ', h('span', { class: 'later-count' }, String(list.length))),
+  h('span', { class: 'later-fold' }, isOpen ? 'Einklappen' : 'Zeigen'));
+  const nudge = stale ? h('div', { class: 'later-nudge' },
+    h('span', null, `${stale} ${stale === 1 ? 'Ding liegt' : 'Dinge liegen'} hier seit über einer Woche. Noch aktuell?`),
+    h('button', { type: 'button', onclick: () => { store.set('wt-later-open', true); store.set('wt-later-nudge', Date.now()); render(true); } }, 'Durchsehen')) : null;
+  return h('section', { class: 'tgroup later-group', 'aria-label': 'Irgendwann' }, toggle, nudge,
+    isOpen ? h('div', { class: 'group' }, list.map(taskEl)) : null);
 }
 
 function renderMail() {
@@ -904,7 +948,7 @@ function renderShop() {
 
 function renderTabs() {
   if (!state) return;
-  const openTasks = state.tasks.filter((t) => !t.done);
+  const openTasks = state.tasks.filter((t) => !t.done && !(t.someday && !t.due));
   seen[tab] = nowIso();
   store.set(`wt-seen-${tab}`, seen[tab]);
   const newShop = tab === 'shop' ? 0 : state.shop.items.filter((x) => String(x.addedAt) > seen.shop).length;
@@ -1055,6 +1099,8 @@ function sortedSummary(c) {
   if (!s) return `${c.taskTitles.length} ${c.taskTitles.length === 1 ? 'Aufgabe' : 'Aufgaben'} notiert`;
   const parts = [];
   if (s.tasks.length) parts.push(`${s.tasks.length} ${s.tasks.length === 1 ? 'Aufgabe' : 'Aufgaben'}`);
+  if (s.later?.length) parts.push(`${s.later.length} für irgendwann`);
+  if (s.memos?.length) parts.push(`${s.memos.length} gemerkt`);
   const shopN = s.added.length + s.merged.length;
   if (shopN) parts.push(`${shopN} ${shopN === 1 ? 'Einkauf' : 'Einkäufe'}`);
   return parts.length ? `${parts.join(' und ')} notiert` : 'Nichts erkannt';
@@ -1070,9 +1116,11 @@ function showSorted(cap) {
       s.merged.length ? h('span', { class: 'chip-same' }, `Stand schon drauf: ${s.merged.join(', ')}`) : null,
     ]) : null,
     s.tasks.length ? group('Aufgaben', s.tasks.map((x) => h('span', { class: 'chip-task' }, `+ ${x}`))) : null,
+    s.later?.length ? group('Irgendwann', s.later.map((x) => h('span', { class: 'chip-later' }, `+ ${x}`))) : null,
+    s.memos?.length ? group('Gemerkt', s.memos.map((x) => h('span', { class: 'chip-memo' }, x))) : null,
   );
   const other = tab === 'shop' ? 'todo' : 'shop';
-  const hasOther = other === 'shop' ? s.added.length + s.merged.length > 0 : s.tasks.length > 0;
+  const hasOther = other === 'shop' ? s.added.length + s.merged.length > 0 : s.tasks.length + (s.later?.length || 0) > 0;
   const btn = $('#sorted-other');
   btn.hidden = !hasOther;
   btn.textContent = other === 'shop' ? 'Zur Einkaufsliste' : 'Zu den Aufgaben';
@@ -1098,7 +1146,7 @@ $('#sorted-close').addEventListener('click', hideSorted);
   let loading = false;
 
   const blocked = () => loading || window.scrollY > 0 || Boolean(edit)
-    || document.body.classList.contains('show-import') || backdropOn()
+    || document.body.classList.contains('show-import') || document.body.classList.contains('show-ask') || backdropOn()
     || document.querySelector('dialog[open]') || ['rec', 'paused', 'sending'].includes($('#composer').dataset.mode);
 
   const place = (y, opacity) => {
@@ -1435,12 +1483,13 @@ function setBackdrop(on) {
 const backdropOn = () => $('#backdrop').classList.contains('on');
 function openSheet(which) {
   closeMenu();
-  document.body.classList.remove('show-import', 'show-captures');
+  document.body.classList.remove('show-import', 'show-captures', 'show-ask');
   document.body.classList.add(`show-${which}`);
   setBackdrop(true);
 }
 function closeSheets() {
-  document.body.classList.remove('show-import', 'show-captures');
+  if (document.body.classList.contains('show-ask')) stopAskRecording(true);
+  document.body.classList.remove('show-import', 'show-captures', 'show-ask');
   if (!edit) setBackdrop(false);
 }
 const openImport = () => openSheet('import');
@@ -1468,6 +1517,191 @@ $('#menu-btn').addEventListener('click', (e) => {
 });
 document.addEventListener('click', (e) => { if (!$('#menu').hidden && !e.target.closest('#menu')) closeMenu(); });
 $('#menu-captures').addEventListener('click', () => openSheet('captures'));
+$('#menu-memos').addEventListener('click', () => openAsk('memos'));
+
+// ---------- Frag die App ----------
+// Suchen in allem, was eingetragen wurde. Antwort mit Quellen, auf Wunsch gleich als Aufgabe.
+const ask = { mode: 'start', busy: false, result: null, memos: null, rec: null, confirm: null };
+$('#ask-btn').innerHTML = ICON.search;
+$('#ask-btn').addEventListener('click', () => openAsk('start'));
+$('#close-ask').innerHTML = ICON.close;
+$('#close-ask').addEventListener('click', closeSheets);
+
+function openAsk(mode) {
+  ask.mode = mode;
+  ask.confirm = null;
+  if (mode === 'start') { ask.result = null; $('#ask-q').value = ''; }
+  renderAsk();
+  openSheet('ask');
+  if (mode === 'memos') loadMemos();
+  else if (window.matchMedia('(min-width: 900px)').matches) setTimeout(() => $('#ask-q').focus({ preventScroll: true }), 230);
+}
+function askGoButton() {
+  const btn = $('#ask-go');
+  const hasText = $('#ask-q').value.trim().length > 0;
+  btn.classList.toggle('recording', Boolean(ask.rec));
+  if (ask.rec) { btn.innerHTML = ICON.pause; btn.setAttribute('aria-label', 'Aufnahme beenden'); }
+  else if (hasText) { btn.innerHTML = ICON.search; btn.setAttribute('aria-label', 'Fragen'); }
+  else { btn.innerHTML = ICON.mic; btn.setAttribute('aria-label', 'Frage einsprechen'); }
+}
+$('#ask-q').addEventListener('input', askGoButton);
+$('#ask-form').addEventListener('submit', (e) => { e.preventDefault(); runAsk($('#ask-q').value); });
+$('#ask-go').addEventListener('click', () => {
+  if (ask.rec) return stopAskRecording(false);
+  if ($('#ask-q').value.trim()) return runAsk($('#ask-q').value);
+  startAskRecording();
+});
+
+async function runAsk(q) {
+  q = String(q || '').trim();
+  if (!q || ask.busy) return;
+  $('#ask-q').blur();
+  ask.busy = true;
+  ask.mode = 'answer';
+  ask.result = null;
+  renderAsk();
+  try {
+    ask.result = await api('/api/ask', { method: 'POST', json: { q }, timeout: 60000 });
+  } catch (err) {
+    ask.result = { question: q, answer: err.network ? 'Gerade keine Verbindung. Bitte gleich nochmal.' : err.message, sources: [], task: '' };
+  }
+  ask.busy = false;
+  renderAsk();
+}
+
+async function startAskRecording() {
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast('Hier geht keine Aufnahme. Bitte tippen.'); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast('Kein Zugriff aufs Mikrofon.'); return; }
+  const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+  const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+  const chunks = [];
+  ask.rec = { stream, recorder, chunks, discard: false, timer: setTimeout(() => stopAskRecording(false), 30000) };
+  recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  recorder.onstop = async () => {
+    const r = ask.rec;
+    ask.rec = null;
+    stream.getTracks().forEach((t) => t.stop()); // Mikrofon sofort wieder freigeben
+    clearTimeout(r?.timer);
+    askGoButton();
+    $('#ask-q').placeholder = 'z. B. Was wollte Oma zu Weihnachten?';
+    if (!r || r.discard || !chunks.length) return;
+    const blob = new Blob(chunks, { type: recorder.mimeType || type || 'audio/webm' });
+    $('#ask-q').placeholder = 'Ich höre nach …';
+    try {
+      const { text } = await api('/api/transcribe', { method: 'POST', body: blob, headers: { 'content-type': blob.type.split(';')[0] } });
+      $('#ask-q').placeholder = 'z. B. Was wollte Oma zu Weihnachten?';
+      if (!text) { toast('Nichts verstanden. Bitte nochmal.'); return; }
+      $('#ask-q').value = text;
+      askGoButton();
+      runAsk(text);
+    } catch (err) {
+      $('#ask-q').placeholder = 'z. B. Was wollte Oma zu Weihnachten?';
+      toast(err.message);
+    }
+  };
+  recorder.start();
+  $('#ask-q').placeholder = 'Ich höre zu … zum Beenden antippen';
+  askGoButton();
+}
+function stopAskRecording(discard) {
+  if (!ask.rec) return;
+  ask.rec.discard = discard;
+  try { ask.rec.recorder.stop(); } catch { /* schon gestoppt */ }
+}
+
+async function loadMemos() {
+  try { ask.memos = (await api('/api/memos')).memos; } catch (err) { ask.memos = []; toast(err.message); }
+  if (ask.mode === 'memos') renderAsk();
+}
+
+function renderAsk() {
+  askGoButton();
+  const body = $('#ask-body');
+  const memoCount = state?.memoCount || 0;
+  const memoLink = memoCount ? h('button', { class: 'text-btn ask-memo-link', type: 'button', onclick: () => openAsk('memos') }, `Alles Gemerkte ansehen (${memoCount})`) : null;
+  if (ask.mode === 'memos') {
+    const list = ask.memos;
+    let content;
+    if (list == null) content = h('p', { class: 'ask-hint' }, 'Wird geladen …');
+    else if (!list.length) content = h('p', { class: 'ask-empty' }, 'Noch nichts gemerkt. Sag zum Beispiel: „Oma wünscht sich übrigens einen Fotokalender.“');
+    else content = h('div', { class: 'memo-list' }, list.map(memoEl));
+    fill(body,
+      h('p', { class: 'ask-hint' }, 'Infos, die beim Einsprechen nichts zu tun waren. Sie tauchen auf, wenn ihr danach fragt.'),
+      content,
+      h('button', { class: 'text-btn', type: 'button', onclick: () => openAsk('start') }, 'Eine Frage stellen'));
+    return;
+  }
+  if (ask.mode === 'answer') {
+    const r = ask.result;
+    if (!r) { fill(body, h('div', { class: 'ask-dots', 'aria-label': 'Suche läuft' }, h('span'), h('span'), h('span'))); return; }
+    const card = h('div', { class: 'ask-answer' }, h('p', { class: 'ask-a' }, r.answer));
+    if (r.sources?.length) {
+      card.append(h('div', { class: 'ask-sources' },
+        h('span', { class: 'ask-src-title' }, 'Woher ich das weiß'),
+        r.sources.map((x) => h('div', { class: 'ask-src' },
+          h('span', { class: 'ask-av', html: x.who ? miniIcon(x.who, state.users) : '' }),
+          h('span', { class: 'ask-src-text' }, h('span', null, `„${x.said}“`), h('span', { class: 'ask-src-meta' }, x.meta))))));
+    }
+    if (r.task) {
+      const btn = h('button', {
+        class: 'btn secondary ask-task', type: 'button',
+        onclick: async () => {
+          btn.disabled = true;
+          try {
+            await api('/api/tasks', { method: 'POST', json: { title: r.task } });
+            btn.textContent = '✓ Als Aufgabe angelegt';
+            refresh(true, true);
+          } catch (err) { btn.disabled = false; toast(err.message); }
+        },
+      }, `Aufgabe: ${r.task}`);
+      card.append(btn);
+    }
+    fill(body, card,
+      h('div', { class: 'ask-more' },
+        h('button', { class: 'text-btn', type: 'button', onclick: () => openAsk('start') }, 'Andere Frage'),
+        memoLink));
+    return;
+  }
+  fill(body,
+    h('p', { class: 'ask-hint' }, 'Frag per Sprache oder tippe. Die App sucht in allem, was ihr eingesprochen, getippt oder als Unterlage abgelegt habt, auch in Erledigtem.'),
+    h('div', { class: 'ask-examples' }, ['Was wollte Oma zu Weihnachten?', 'Wann haben wir zuletzt die Winterreifen gemacht?', 'Was steht noch für die Kita an?'].map((q) => h('button', {
+      class: 'ask-ex', type: 'button', onclick: () => { $('#ask-q').value = q; runAsk(q); },
+    }, q))),
+    memoLink);
+}
+function memoEl(m) {
+  const del = h('button', {
+    class: 'text-btn soft', type: 'button',
+    onclick: () => {
+      if (ask.confirm !== m.id) { ask.confirm = m.id; del.textContent = 'Wirklich löschen?'; return; }
+      memoDelete(m);
+    },
+  }, ask.confirm === m.id ? 'Wirklich löschen?' : 'Löschen');
+  return h('div', { class: 'memo' },
+    h('p', { class: 'memo-text' }, m.text),
+    h('p', { class: 'memo-meta' }, `${m.createdBy} · ${fmtWhen(m.createdAt)}`),
+    h('div', { class: 'memo-actions' },
+      h('button', { class: 'text-btn accent', type: 'button', onclick: () => memoToTask(m) }, 'Zur Aufgabe'), del));
+}
+async function memoToTask(m) {
+  try {
+    await api(`/api/memos/${m.id}/task`, { method: 'POST', json: {} });
+    toast('Steht jetzt bei den Aufgaben.');
+    ask.memos = ask.memos.filter((x) => x.id !== m.id);
+    renderAsk();
+    refresh(true, true);
+  } catch (err) { toast(err.message); }
+}
+async function memoDelete(m) {
+  try {
+    await api(`/api/memos/${m.id}`, { method: 'DELETE' });
+    ask.memos = ask.memos.filter((x) => x.id !== m.id);
+    ask.confirm = null;
+    if (state) state.memoCount = Math.max(0, (state.memoCount || 1) - 1);
+    renderAsk();
+  } catch (err) { toast(err.message); }
+}
 $('#menu-import').addEventListener('click', () => openSheet('import'));
 
 // ---------- Auf- und zuklappen ----------

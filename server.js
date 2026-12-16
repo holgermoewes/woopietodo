@@ -9,7 +9,7 @@ import {
   USERS, checkPassword, setSession, clearSession, readSession,
   tooManyAttempts, noteFailedAttempt,
 } from './lib/auth.js';
-import { aiStatus, checkClaude } from './lib/ai.js';
+import { aiStatus, checkClaude, transcribe } from './lib/ai.js';
 import { processCapture, resumePending, createTask, retryCapture } from './lib/pipeline.js';
 import { handleUpload, moveAttachment, removeAttachment, findAttachment, reassignImport, rescanStoredPdfs } from './lib/docs.js';
 import { ensureMailtrapSetup, mailStatus, verifySignature, processEvent, checkInbox, WEBHOOK_PATH } from './lib/mailtrap.js';
@@ -17,6 +17,7 @@ import { seedIfEmpty } from './lib/seed.js';
 import { shopState, addItems, checkItem, undoItem, updateItem, deleteItem, clearGot, findItem, migrateShoppingTasks } from './lib/shop.js';
 import { logKeyStatus } from './lib/keys.js';
 import { cleanMailText } from './lib/mailtext.js';
+import { ask, memoList } from './lib/ask.js';
 import { keepStatus, connectKeep, disconnectKeep, syncKeep, startKeepSync } from './lib/keep.js';
 import { berlinToday, isIsoDate } from './lib/dates.js';
 
@@ -116,6 +117,7 @@ function publicTask(t) {
   return {
     id: t.id, title: t.title, createdAt: t.createdAt, createdBy: t.createdBy, due: t.due,
     assignee: t.assignee, note: t.note || '', done: t.done, doneAt: t.doneAt, doneBy: t.doneBy,
+    someday: Boolean(t.someday), somedayAt: t.somedayAt || null,
     audioCaptureId: t.audioCaptureId || null, example: Boolean(t.example),
     attachments: (t.attachments || []).map(publicAttachment),
   };
@@ -149,6 +151,7 @@ app.get('/api/state', (req, res) => {
     captures: db.captures.slice(-6).reverse().map(publicCapture),
     imports: db.imports.slice(0, 6),
     shop: shopState(),
+    memoCount: (db.memos || []).length,
   });
 });
 
@@ -228,6 +231,11 @@ app.patch('/api/tasks/:id', (req, res) => {
   const b = req.body || {};
   if (typeof b.title === 'string' && b.title.trim()) task.title = b.title.trim().slice(0, 200);
   if ('due' in b) task.due = isIsoDate(b.due) ? b.due : null;
+  if ('someday' in b) {
+    task.someday = Boolean(b.someday);
+    task.somedayAt = task.someday ? new Date().toISOString() : null;
+  }
+  if (task.due && task.someday) { task.someday = false; task.somedayAt = null; } // mit Termin nie „irgendwann“
   if ('assignee' in b) task.assignee = USERS.includes(b.assignee) ? b.assignee : null;
   if (typeof b.note === 'string') task.note = b.note.trim().slice(0, 2000);
   if ('done' in b) {
@@ -250,6 +258,48 @@ app.delete('/api/tasks/:id', (req, res) => {
   db.tasks.splice(db.tasks.indexOf(task), 1);
   save();
   res.json({ ok: true });
+});
+
+// --- Gemerktes und Fragen ---------------------------------------------------
+
+app.get('/api/memos', (req, res) => res.json({ memos: memoList() }));
+app.delete('/api/memos/:id', (req, res) => {
+  const db = getDb();
+  const i = db.memos.findIndex((m) => m.id === req.params.id);
+  if (i !== -1) { db.memos.splice(i, 1); save(); }
+  res.json({ ok: true });
+});
+app.post('/api/memos/:id/task', (req, res) => {
+  const db = getDb();
+  const m = db.memos.find((x) => x.id === req.params.id);
+  if (!m) return res.status(404).json({ error: 'Das gibt es nicht mehr.' });
+  const t = createTask({ title: String(req.body?.title || m.text).slice(0, 200), createdBy: req.user, note: m.text });
+  db.memos.splice(db.memos.indexOf(m), 1);
+  save();
+  res.json(publicTask(t));
+});
+
+app.post('/api/ask', async (req, res) => {
+  try {
+    res.json(await ask(req.body?.q, req.user));
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.status ? err.message : 'Die Suche hat gerade nicht geklappt.' });
+  }
+});
+
+// Nur in Text umwandeln, nichts eintragen (für Fragen per Sprache).
+app.post('/api/transcribe', express.raw({ type: () => true, limit: '20mb' }), async (req, res) => {
+  if (!req.body?.length) return res.status(400).json({ error: 'Die Aufnahme ist leer.' });
+  const mime = (req.get('content-type') || 'audio/webm').split(';')[0].trim().toLowerCase();
+  const file = path.join(AUDIO_DIR, `frage-${newId()}.${AUDIO_TYPES[mime] || 'webm'}`);
+  fs.writeFileSync(file, req.body);
+  try {
+    res.json({ text: await transcribe(file, AUDIO_TYPES[mime] ? mime : 'audio/webm') });
+  } catch (err) {
+    res.status(err.missingKey ? 409 : 502).json({ error: err.missingKey ? 'Die Spracherkennung ist noch nicht eingerichtet. Bitte tippen.' : 'Die Frage war nicht zu verstehen. Bitte nochmal oder tippen.' });
+  } finally {
+    fs.rmSync(file, { force: true });
+  }
 });
 
 // --- Einkaufsliste ---------------------------------------------------------

@@ -43,7 +43,8 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
 - Daten: eine JSON-Datei `db.json` in `DATA_DIR` (`lib/store.js`: `getDb()`, `save()`, `newId()`).
   Dateien (Anhänge, Vorschaubilder, Audio) im Unterordner daneben.
 - KI: Claude Messages API (`claude-haiku-5-5`, änderbar über `CLAUDE_MODEL`) mit erzwungenem Tool
-  `eintraege_speichern` (`lib/ai.js`). Jede Aufgabe hat dort `titel`, `frist` und `notiz`. OpenAI Whisper für Spracherkennung. Ohne Schlüssel gibt es
+  `eintraege_speichern` (`lib/ai.js`). Jede Aufgabe hat dort `titel`, `frist`, `notiz` und `irgendwann`,
+  dazu gibt es die Listen `einkauf` und `merken`. OpenAI Whisper für Spracherkennung. Ohne Schlüssel gibt es
   einfache Ersatzwege, die App läuft dann weiter.
 - Mail-Eingang: Mailtrap Inbound (`lib/mailtrap.js`), Webhook und Abruf alle 2 Minuten. Die Originalmail
   (`raw_message_url`) wird selbst mit mailparser zerlegt, die Anhangsliste von Mailtrap ist nur der
@@ -60,6 +61,23 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   Zerlegen ohne KI (`fallbackSplit`) versteht nur die Signalwörter, auch wenn das Diktat nach dem
   Signalwort einen Punkt setzt („…, Notiz. Rotes Band …“). „Hinweisschild“ zählt nicht als Signalwort.
   Die Notiz steht wie gewohnt auf der Karte, die Übersicht nach dem Einsprechen zeigt sie nicht.
+- Irgendwann (seit 0.5.0): Aufgaben mit `someday: true` (und `somedayAt`) stehen unten in einer eingeklappten
+  Gruppe „Irgendwann“, blasser und flacher, und zählen nicht in die Zahl am Reiter. Claude setzt das nur bei vagen
+  Sachen ohne Eile („irgendwie noch Sylt buchen“), nie bei einer Frist; der Server nimmt `someday` weg, sobald eine
+  Frist gesetzt wird. Einmal pro Woche (je Gerät, localStorage `wt-later-nudge`) der Hinweis „… liegen hier seit über
+  einer Woche. Noch aktuell?“. In den Details: „Termin geben“ (öffnet Ändern) und „Jetzt angehen“. Im Ändern-Fenster
+  ist „Irgendwann“ ein Chip neben den Fristen.
+- Gemerkt (seit 0.5.0): Reine Infos ohne etwas zu tun („Oma wünscht sich einen Fotokalender“) speichert Claude in
+  `db.memos`, nicht als Aufgabe. Sie sind auf der Startseite unsichtbar, erscheinen in der Übersicht nach dem
+  Einsprechen unter „Gemerkt“ und im Menü unter „Alles Gemerkte“ (mit „Zur Aufgabe“ und „Löschen“).
+  Holger hat bewusst gegen einen eigenen Notizen-Reiter entschieden (Entwürfe A–C im Canvas): Die Grenze
+  Aufgabe/Notiz ist unscharf, ein Reiter mehr wird zum Notizfriedhof.
+- Frag die App (seit 0.5.0, `lib/ask.js`): Lupe oben neben dem Profilbild öffnet ein Fenster (gleiche Animation und
+  Abdunkelung wie „Unterlagen“, `body.show-ask`). `POST /api/ask` schickt alle Einträge (Gemerktes, Aufgaben auch
+  erledigte mit Notiz und Unterlagen, Eingesprochenes; neueste zuerst, höchstens 60.000 Zeichen) mit Kennungen e1, e2 …
+  an Claude (Tool `antwort_geben`: `antwort`, `quellen`, `aufgabe`). Angezeigt werden Antwort, „Woher ich das weiß“
+  mit Zitat, Person und Datum, und auf Wunsch ein Knopf „Aufgabe: …“. Ohne Claude einfache Wortsuche.
+  Fragen per Sprache: `POST /api/transcribe` wandelt nur um, trägt nichts ein; das Mikrofon wird sofort freigegeben.
 - Einkaufsliste (`lib/shop.js`): 13 Abteilungen in Supermarkt-Reihenfolge, Stichwortlisten,
   gelernte Abteilungen, Mengen getrennt vom Produkt, Duplikate zusammengelegt.
 - Oberfläche: `public/app.js` ist Vanilla-JS. Helfer `h()` baut Elemente, `fill()` füllt sie
@@ -74,11 +92,12 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   Aufgaben-Titel in Stärke 500. Keine Schreibschrift.
 - Farben: Rot `#C75A2E`, kleine rote Schrift `#A84A22`, Grün `#6E7A3F`.
   Hintergrund-Verlauf „Petrol zart“: `linear-gradient(180deg,#F5F2EA 0%,#E3E9E6 55%,#CCDADD 100%)`.
-- Aufgaben: jede eine eigene weiße Karte (8 px Abstand, leichter Schatten), zwei Gruppen
-  „Mit Termin“ (nach Frist) und „Alles andere“ (neueste zuerst).
+- Aufgaben: jede eine eigene weiße Karte (8 px Abstand, leichter Schatten), Gruppen
+  „Mit Termin“ (nach Frist), „Alles andere“ (neueste zuerst) und eingeklappt „Irgendwann“ (Karten `#FBF8F2`, Rahmen statt Schatten).
 - Tusch und Konfetti beim Erledigen bleiben.
 - Einkauf: eigener Reiter mit Kacheln (3 Spalten), Name oben links mit automatisch kleinerer Schrift, Menge unten.
-- Fenster (Unterlagen, Eingesprochenes) gleiten schnell von unten herein und wieder hinaus.
+- Fenster (Unterlagen, Eingesprochenes, Frag die App) gleiten schnell von unten herein und wieder hinaus,
+  mit derselben oben durchsichtigen Abdunkelung. Neue Fenster in dieselben CSS-Regeln aufnehmen (`.sheet`, `body.show-…`).
 - App-Symbol (seit 0.4.14, Vorschlag B „Petrol zart“ im Canvas): Hintergrund-Verlauf Petrol zart, weißes
   abgerundetes Quadrat mit rotem Häkchen `#C75A2E`. Dateien `public/icon.svg` (mit runden Ecken, für den Browser-Tab),
   `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` (eckig, ohne Transparenz).
@@ -116,5 +135,6 @@ Im Repo gibt es keine Tests. Bisher wurde so geprüft:
   Teilen-Menü an WoopieTodo schicken. Braucht einen eigenen Eingang mit Geheimschlüssel.
 - Ansicht fürs Küchen-Tablet.
 - Reihenfolge der Abteilungen je Laden anpassbar.
+- Frag die App mit echten Daten prüfen: Antwortqualität, Kosten (eine Frage schickt bis zu 60.000 Zeichen an Claude).
 - Mail-Eingang: prüfen, ob PDF-Anhänge aus Apple-Mail-Weiterleitungen jetzt ankommen
   (Diagnose-Zeile „Mailtrap: …“ unter „Zuletzt zugeordnet“).

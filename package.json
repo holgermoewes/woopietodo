@@ -1,6 +1,6 @@
 {
   "name": "woopietodo",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "WoopieTodo – gemeinsame Haushaltsliste mit Spracheingabe und Unterlagen-Eingang",
   "private": true,
   "type": "module",

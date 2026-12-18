@@ -70,6 +70,10 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   sortiert nach `starredAt`, und fehlen dafür in „Mit Termin“/„Alles andere“. Ohne Stern gibt es die Gruppe nicht.
   Der Stern gilt für beide Nutzer. Umschalten passiert sofort im Browser, dann Abgleich mit dem Server.
   „Aktuell“ scrollt mit, klebt nicht oben (Holger hat das so gelassen).
+- Sortierung nach Person (seit 0.5.3): In „Aktuell“ und „Alles andere“ stehen zuerst die Aufgaben, die Wookie
+  übernimmt, dann Püppi, dann keiner (Reihenfolge wie `state.users`, `whoRank` in `public/app.js`). Innerhalb bleibt
+  die bisherige Sortierung (Stern-Zeitpunkt bzw. neueste zuerst). „Mit Termin“ bleibt bewusst nur nach Frist sortiert.
+  Ohne Zwischenüberschriften. Entwurf im Canvas: „Wer übernimmt A–C“.
 - Gemerkt (seit 0.5.0): Reine Infos ohne etwas zu tun („Oma wünscht sich einen Fotokalender“) speichert Claude in
   `db.memos`, nicht als Aufgabe. Sie sind auf der Startseite unsichtbar, erscheinen in der Übersicht nach dem
   Einsprechen unter „Gemerkt“ und im Menü unter „Alles Gemerkte“ (mit „Zur Aufgabe“ und „Löschen“).
@@ -97,6 +101,10 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   Hintergrund-Verlauf „Petrol zart“: `linear-gradient(180deg,#F5F2EA 0%,#E3E9E6 55%,#CCDADD 100%)`.
 - Aufgaben: jede eine eigene weiße Karte (8 px Abstand, leichter Schatten), Gruppen
   „Aktuell“ (mit Stern), „Mit Termin“ (nach Frist) und „Alles andere“ (neueste zuerst). Stern rechts: leer grau `#9AA0A6`, gesetzt rot `#C75A2E`.
+- „… übernimmt“ auf der Karte (seit 0.5.3): Wookie grün (`#E5E8D5`, Schrift `#4E5A26`, Pfote), Püppi Rosé
+  (`#F8E1E7`, Schrift `#9A3456`, Blume in Schriftfarbe). Farben in `public/icons.js` unter `pill`, `pillColors()`.
+  Rosé ist Vorschlag A aus Rosé, Koralle, Pink. Holger hat „hochladen“ gesagt, ohne eine Farbe zu nennen.
+  Koralle lag zu nah am roten Frist-Text.
 - Tusch und Konfetti beim Erledigen bleiben.
 - Einkauf: eigener Reiter mit Kacheln (3 Spalten), Name oben links mit automatisch kleinerer Schrift, Menge unten.
 - Fenster (Unterlagen, Eingesprochenes, Frag die App) gleiten schnell von unten herein und wieder hinaus,

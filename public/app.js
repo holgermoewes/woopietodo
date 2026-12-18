@@ -1,5 +1,5 @@
 // WoopieTodo – Oberfläche
-import { avatar, miniIcon, ICON } from '/icons.js';
+import { avatar, miniIcon, pillColors, ICON } from '/icons.js';
 
 const $ = (sel) => document.querySelector(sel);
 let state = null;
@@ -236,7 +236,11 @@ function metaLine(t) {
     const d = dueInfo(t.due);
     parts.push(h('span', { class: d.urgent ? 'urgent' : null }, d.text));
   }
-  if (!t.done && t.assignee) parts.push(h('span', { class: 'who-pill' }, userIcon(t.assignee), `${t.assignee} übernimmt`));
+  if (!t.done && t.assignee) {
+    const c = pillColors(t.assignee);
+    parts.push(h('span', { class: 'who-pill', style: `background:${c.bg};color:${c.ink}` },
+      svg(miniIcon(t.assignee, state.users, c.ink), 'mini'), `${t.assignee} übernimmt`));
+  }
   return parts.length ? h('span', { class: 'meta' }, parts) : null;
 }
 
@@ -462,13 +466,16 @@ function render(force = false) {
     banner.textContent = `${problems.join(' ')} Die App funktioniert, nur einfacher.`;
   }
 
-  // Zwei Gruppen: mit Termin (nächster zuerst) und alles andere (neueste zuerst).
+  // Gruppen: „Aktuell“ (mit Stern), „Mit Termin“ (nächster zuerst) und „Alles andere“ (neueste zuerst).
   const open = state.tasks.filter((t) => !t.done || celebrating.has(t.id));
   // Mit Stern: oben in „Aktuell“, in der Reihenfolge des Markierens
-  const starred = open.filter((t) => t.starredAt && !t.done).sort((a, b) => a.starredAt.localeCompare(b.starredAt));
+  // In „Aktuell“ und „Alles andere“ zuerst nach Person: Wookie übernimmt, Püppi übernimmt, keiner
+  // (Reihenfolge wie in state.users). Innerhalb bleibt die bisherige Sortierung. „Mit Termin“ bleibt nach Frist.
+  const whoRank = (t) => { const i = t.assignee ? state.users.indexOf(t.assignee) : -1; return i < 0 ? state.users.length : i; };
+  const starred = open.filter((t) => t.starredAt && !t.done).sort((a, b) => whoRank(a) - whoRank(b) || a.starredAt.localeCompare(b.starredAt));
   const unstarred = open.filter((t) => !(t.starredAt && !t.done));
   const dated = unstarred.filter((t) => t.due).sort((a, b) => a.due.localeCompare(b.due) || a.createdAt.localeCompare(b.createdAt));
-  const rest = unstarred.filter((t) => !t.due).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const rest = unstarred.filter((t) => !t.due).sort((a, b) => whoRank(a) - whoRank(b) || b.createdAt.localeCompare(a.createdAt));
   const done = state.tasks.filter((t) => t.done && !celebrating.has(t.id)).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
   const group = (title, list, icon) => (list.length ? h('section', { class: `tgroup${icon ? ' star-group' : ''}`, 'aria-label': title },
     h('h2', { class: 'group-title' }, icon ? h('span', { class: 'group-star', html: ICON.star }) : null, title), h('div', { class: 'group' }, list.map(taskEl))) : null);

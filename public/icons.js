@@ -4,8 +4,9 @@ const PAW = (fill) => `<svg viewBox="0 0 24 24" fill="${fill}" aria-hidden="true
 const FLOWER = (fill) => `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="${fill}"><circle cx="12" cy="6.8" r="3.3"/><circle cx="16.9" cy="10.4" r="3.3"/><circle cx="15.1" cy="16.2" r="3.3"/><circle cx="8.9" cy="16.2" r="3.3"/><circle cx="7.1" cy="10.4" r="3.3"/></g><circle cx="12" cy="12" r="2.4" fill="#F6C77D"/></svg>`;
 
 const STYLES = {
-  Wookie: { icon: PAW, small: '#8E8962', ink: '#6E6A45', bg: '#ECEAD9' },
-  'Püppi': { icon: FLOWER, small: '#D3907A', ink: '#C9785F', bg: '#F7E3DA' },
+  // pill: Farben für „… übernimmt“ auf der Karte (Wookie grün, Püppi Rosé)
+  Wookie: { icon: PAW, small: '#8E8962', ink: '#6E6A45', bg: '#ECEAD9', pill: { bg: '#E5E8D5', ink: '#4E5A26' } },
+  'Püppi': { icon: FLOWER, small: '#D3907A', ink: '#C9785F', bg: '#F7E3DA', pill: { bg: '#F8E1E7', ink: '#9A3456' } },
 };
 const FALLBACKS = [
   { bg: '#DCE3EA', ink: '#45596E' },
@@ -18,10 +19,15 @@ function styleFor(name, users = []) {
   return { ...FALLBACKS[i], initial: (name || '?').charAt(0).toUpperCase() };
 }
 
+/** Farben für „… übernimmt“. Ohne eigene Farbe: das bisherige Grün. */
+export function pillColors(name) {
+  return STYLES[name]?.pill || { bg: '#E5E8D5', ink: '#4E5A26' };
+}
+
 /** Kleines Icon ohne Kreis, z. B. vor dem Namen in einer Zeile. */
-export function miniIcon(name, users) {
+export function miniIcon(name, users, fill) {
   const s = styleFor(name, users);
-  if (s.icon) return s.icon(s.small);
+  if (s.icon) return s.icon(fill || s.small);
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="${s.bg}"/><text x="12" y="16" text-anchor="middle" font-size="12" font-weight="700" fill="${s.ink}" font-family="Nunito, sans-serif">${s.initial}</text></svg>`;
 }
 

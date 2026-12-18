@@ -60,7 +60,8 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   `application/octet-stream` wird über die Bytes erkannt, http und https erlaubt. SVG/AVIF werden als PNG gespeichert
   (SVG aus fremden Mails könnte Skripte enthalten). Die Diagnose-Zeile zählt jeden Fehlschlag mit Grund und Server
   („Bilder: 13 im Mailtext, 9 geladen, 4× HTTP 403, von …“). Auslöser war eine Suitsupply-Mail: 0 Anhänge,
-  „9 Bilder geprüft, kein QR-Code“. Welche Ursache es genau war, ist noch offen (siehe Offene Ideen).
+  „9 Bilder geprüft, kein QR-Code“. Mit 0.5.4 hat Holger sie erneut weitergeleitet: QR-Code kommt jetzt an
+  (bestätigt am 18.12.2026). Welche der Änderungen den Ausschlag gab, ist nicht festgehalten.
 - Google Keep (`lib/keep.js`): inoffizielle Anmeldung wie die Android-Keep-App, mit einem
   **Hilfskonto**, mit dem nur die „Einkaufsliste“ geteilt ist. Neue Einträge landen jede Minute
   in der Einkaufsliste und werden in Keep abgehakt. Die Anmeldung bei `android.clients.google.com`
@@ -160,5 +161,3 @@ Im Repo gibt es keine Tests. Bisher wurde so geprüft:
 - Frag die App mit echten Daten prüfen: Antwortqualität, Kosten (eine Frage schickt bis zu 60.000 Zeichen an Claude).
 - Mail-Eingang: prüfen, ob PDF-Anhänge aus Apple-Mail-Weiterleitungen jetzt ankommen
   (Diagnose-Zeile „Mailtrap: …“ unter „Zuletzt zugeordnet“).
-- Suitsupply-Mail nach 0.5.4 noch einmal weiterleiten lassen und die neue Zeile „Bilder: …“ ansehen.
-  Steht dort immer noch „kein QR-Code“, ist der QR wahrscheinlich gar kein Bild (aus Tabellenzellen gebaut).

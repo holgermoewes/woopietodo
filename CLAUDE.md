@@ -51,6 +51,16 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   Ersatzweg. Kein Zugriff auf echte Postfächer: Holger will das ausdrücklich nicht.
 - Unterlagen (`lib/docs.js`): QR-Suche mit jsQR und sharp. PDFs werden mit pdfjs-dist und
   @napi-rs/canvas gezeichnet (`lib/pdf.js`), weil sharp keine PDFs lesen kann.
+- Regel für Mail-Anhänge (Holger, seit 0.5.4): Hat die Mail ein PDF, hängt nur das PDF an der Aufgabe (plus Mailtext).
+  Ohne PDF wird die Mail nach einem QR-Code durchsucht und nur das Bild mit QR-Code angehängt. Bilder aus dem
+  Mailtext ohne QR (Logos, Produktfotos) kommen dann nicht mit, echte Bild-Anhänge schon.
+  Gesucht wird in eingebetteten Bildern (cid), in `data:`-Bildern, `<img src/srcset>`, `background="…"` und
+  CSS-Hintergründen (`mailImageSources`, `qrFromMailImages` in `lib/mailtrap.js`). Bilder mit QR-Hinweis im Tag zuerst,
+  höchstens 25, je 5 parallel, 45 s gesamt. Abruf mit Safari-Kennung (Händler-Server lehnen sonst mit 403 ab),
+  `application/octet-stream` wird über die Bytes erkannt, http und https erlaubt. SVG/AVIF werden als PNG gespeichert
+  (SVG aus fremden Mails könnte Skripte enthalten). Die Diagnose-Zeile zählt jeden Fehlschlag mit Grund und Server
+  („Bilder: 13 im Mailtext, 9 geladen, 4× HTTP 403, von …“). Auslöser war eine Suitsupply-Mail: 0 Anhänge,
+  „9 Bilder geprüft, kein QR-Code“. Welche Ursache es genau war, ist noch offen (siehe Offene Ideen).
 - Google Keep (`lib/keep.js`): inoffizielle Anmeldung wie die Android-Keep-App, mit einem
   **Hilfskonto**, mit dem nur die „Einkaufsliste“ geteilt ist. Neue Einträge landen jede Minute
   in der Einkaufsliste und werden in Keep abgehakt. Die Anmeldung bei `android.clients.google.com`
@@ -150,3 +160,5 @@ Im Repo gibt es keine Tests. Bisher wurde so geprüft:
 - Frag die App mit echten Daten prüfen: Antwortqualität, Kosten (eine Frage schickt bis zu 60.000 Zeichen an Claude).
 - Mail-Eingang: prüfen, ob PDF-Anhänge aus Apple-Mail-Weiterleitungen jetzt ankommen
   (Diagnose-Zeile „Mailtrap: …“ unter „Zuletzt zugeordnet“).
+- Suitsupply-Mail nach 0.5.4 noch einmal weiterleiten lassen und die neue Zeile „Bilder: …“ ansehen.
+  Steht dort immer noch „kein QR-Code“, ist der QR wahrscheinlich gar kein Bild (aus Tabellenzellen gebaut).

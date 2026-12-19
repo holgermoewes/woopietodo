@@ -272,6 +272,13 @@ function paint() {
     const bar = colorAt(current.cols, clamp((r.top + r.height / 2) / H, 0, 1));
     document.body.style.setProperty('--sky-bar', bar);
     document.body.style.setProperty('--sky-line', bestInk(bar) === DARK ? '#E2DACB' : 'rgba(245,242,234,.22)');
+    // Milchglas nur, wenn das Band klebt und Karten darunter liegen
+    tabs.classList.toggle('sky-glass', scrollY > 0 && r.top <= 1);
+  }
+  const comp = document.querySelector('.composer');
+  if (comp) {
+    const below = document.documentElement.scrollHeight - (scrollY + innerHeight) > 2;
+    comp.classList.toggle('sky-glass', below);
   }
 }
 const schedulePaint = () => { if (on && !frame) frame = requestAnimationFrame(paint); };
@@ -283,6 +290,7 @@ function clear() {
   body.classList.remove('sky');
   body.style.backgroundColor = '';
   for (const v of ['--sky-bottom', '--sky-bar', '--sky-line']) body.style.removeProperty(v);
+  for (const e of document.querySelectorAll('.sky-glass')) e.classList.remove('sky-glass');
   setThemeColor('#F5F2EA');
 }
 

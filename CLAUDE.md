@@ -133,7 +133,9 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   dann versteckt. Schrift auf dem Hintergrund (Begrüßung, Gruppen-Überschriften, Reiter, Hinweise) bekommt je nach Kontrast
   an ihrer Bildschirmhöhe dunkel `#2C3440` oder hell `#F5F2EA` als Inline-`color` (Listen `STRONG`/`SOFTER`; neu an die
   Seite gesetzte Texte dort eintragen). Neu berechnet bei Scrollen, Größe, DOM-Änderungen und jede Minute.
-  `theme-color` folgt der oberen Himmelsfarbe. Regen 40 Tropfen am Handy (70 am Desktop), Schnee 30/46, nur
+  `theme-color` folgt der oberen Himmelsfarbe. Reiter-Band und unteres Band (Handy) sind seit 0.7.1 durchsichtig (Holger: „setzt sich
+  vom Hintergrund ab“); Milchglas (`.sky-glass`, `backdrop-filter`) nur, wenn Karten darunter liegen: oben, wenn das Band klebt,
+  unten, solange die Seite weiter runter geht. Mit Himmel aus bleibt das alte helle Band. Regen 40 Tropfen am Handy (70 am Desktop), Schnee 30/46, nur
   `transform`-Animationen; bei „Bewegung reduzieren“ steht alles still, ohne Tropfen. Jeder Fehler im Himmel schaltet
   ihn ab (`safely`), dann gilt wieder Petrol zart.
   Wetter (`lib/weather.js`): Der Server fragt Open-Meteo alle 30 Minuten (ohne Schlüssel, fester Ort, nie der Standort

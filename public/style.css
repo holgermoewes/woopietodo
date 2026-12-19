@@ -1032,7 +1032,12 @@ body.sky::before { visibility: hidden; }
 body.sky #sub b, body.sky .side-info b, body.sky .side-info a, body.sky .shop .list-head b { color: inherit; }
 body.sky .tabs { border-bottom-color: var(--sky-line, var(--line)); }
 body.sky .side-info { border-top-color: var(--sky-line, var(--line)); }
+/* Reiter-Band und unteres Band: durchsichtig, Milchglas nur wenn Karten darunter durchrollen */
 @media (max-width: 899px) {
-  body.sky .tabs::before { background: var(--sky-bar, #F5F2EA); }
-  body.sky .composer { background: var(--sky-bottom, var(--bg-end)); }
+  body.sky .tabs::before, body.sky .composer { background: transparent; transition: background-color .25s, -webkit-backdrop-filter .25s, backdrop-filter .25s; }
+  body.sky .tabs.sky-glass::before, body.sky .composer.sky-glass {
+    background-color: color-mix(in srgb, var(--sky-bar, #F5F2EA) 45%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+  }
+  body.sky .composer.sky-glass { background-color: color-mix(in srgb, var(--sky-bottom, #CCDADD) 45%, transparent); }
 }

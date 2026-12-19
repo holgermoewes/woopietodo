@@ -16,6 +16,12 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
 - Nach einem Fix ohne Rückfrage selbst hochladen (Holger: „bei zukünftigen bitte“).
 - Holger arbeitet im normalen Chat, nicht im Code-Reiter. Diese Datei bei **jeder** Version
   nachziehen (neue Regeln, Entscheidungen, Stolperfallen), damit ein neuer Chat nahtlos weitermachen kann.
+- **Übersicht „So hängt WoopieTodo zusammen“** (seit 19.12.2026, Holger: „ab sofort immer aktuell halten“):
+  Artifact „WoopieTodo Aufbau“, https://claude.ai/artifact/Bx78bvsnf2LBTu7fC41DeH (Slug 58ad1286-097a-4f4d-b167-79dc0c692fb2),
+  Quelle `docs/aufbau.html`. Für Laien geschrieben, ohne Technik-Jargon. Bei **jeder** Version prüfen und nachziehen:
+  Versionsnummer und Datum oben, neue Helfer oder Abläufe, Tabelle „Wenn etwas ausfällt“, Schlüssel (nur Namen, nie Werte),
+  Liste „Zuletzt neu“. Dann mit publish_files (slug, base_version von get_artifact) aktualisieren. Das alte Canvas-Blatt
+  „Aufbau.dc.html“ aus v1 ist überholt.
 - Bei Fehlern erst Fakten sammeln, nicht raten. Beispiel aus der Mail-Suche: Die Diagnose-Zeile
   unter „Zuletzt zugeordnet“ hat gezeigt, dass Mailtrap gar keinen Anhang lieferte. Drei Versionen
   davor hatten an der falschen Stelle gebessert.

@@ -457,6 +457,14 @@ function render(force = false) {
   const problems = [];
   if (missing.length) problems.push(`Noch nicht eingerichtet: ${missing.join(' · ')}.`);
   if (state.ai.claude && state.ai.claudeError) problems.push(`Claude funktioniert gerade nicht: ${state.ai.claudeError}`);
+  const cal = state.calendar || {};
+  if (cal.error) problems.push(`Google Kalender: ${cal.error}`);
+  const mc = $('#menu-gcal');
+  mc.hidden = !cal.started;
+  mc.classList.toggle('bad', Boolean(cal.error));
+  mc.textContent = cal.error ? 'Google Kalender: Problem, siehe Hinweis oben'
+    : cal.ok ? `Google Kalender verbunden · ${cal.count} ${cal.count === 1 ? 'Termin' : 'Termine'}`
+      : 'Google Kalender: wird verbunden …';
   const banner = $('#banner');
   if (offline) {
     banner.hidden = false;

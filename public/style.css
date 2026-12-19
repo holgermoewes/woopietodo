@@ -729,6 +729,8 @@ body::before {
 }
 .menu-item { min-height: 46px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; text-align: left; font-size: 15px; font-weight: 700; }
 .menu-item:hover { background: var(--line-soft); }
+.menu-note { margin: 2px 12px 6px; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.menu-note.bad { color: var(--fire-dark); }
 .menu-item[aria-pressed="true"] { color: var(--sage); }
 .soft-item { color: var(--muted); }
 .banner { background: rgba(255, 255, 255, 0.7); }

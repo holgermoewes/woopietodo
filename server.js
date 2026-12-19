@@ -16,6 +16,7 @@ import { ensureMailtrapSetup, mailStatus, verifySignature, processEvent, checkIn
 import { seedIfEmpty } from './lib/seed.js';
 import { shopState, addItems, checkItem, undoItem, updateItem, deleteItem, clearGot, findItem, migrateShoppingTasks } from './lib/shop.js';
 import { logKeyStatus } from './lib/keys.js';
+import { calendarStatus, logCalendarStatus, startCalendarSync, syncCalendar } from './lib/gcal.js';
 import { cleanMailText } from './lib/mailtext.js';
 import { ask, memoList } from './lib/ask.js';
 import { keepStatus, connectKeep, disconnectKeep, syncKeep, startKeepSync } from './lib/keep.js';
@@ -146,6 +147,7 @@ app.get('/api/state', (req, res) => {
     ai: aiStatus(),
     mail: mailStatus(),
     keep: keepStatus(),
+    calendar: calendarStatus(),
     doneToday: db.tasks.filter((t) => t.done && t.doneAt && fmt.format(new Date(t.doneAt)) === today).length,
     tasks: db.tasks.filter((t) => !t.done || Date.parse(t.doneAt) > weekAgo).map(publicTask),
     captures: db.captures.slice(-6).reverse().map(publicCapture),
@@ -397,6 +399,7 @@ app.get('/api/files/:id', (req, res) => {
   res.sendFile(path.join(FILES_DIR, att.file));
 });
 
+app.post('/api/calendar/sync', async (req, res) => res.json(await syncCalendar()));
 app.get('/api/keep', (req, res) => res.json(keepStatus()));
 app.post('/api/keep/connect', async (req, res) => {
   try {
@@ -440,11 +443,13 @@ migrateShoppingTasks();
   if (n) { save(); console.log(`Irgendwann aufgelöst: ${n} Aufgabe(n) wieder normal.`); }
 }
 startKeepSync();
+startCalendarSync();
 setTimeout(() => rescanStoredPdfs().catch((err) => console.error('PDFs durchsuchen:', err.message)), 3000);
 
 app.listen(PORT, () => {
   console.log(`WoopieTodo läuft auf Port ${PORT}`);
   logKeyStatus();
+  logCalendarStatus();
   checkClaude();
   resumePending();
   ensureMailtrapSetup();

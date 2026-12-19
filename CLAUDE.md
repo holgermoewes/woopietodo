@@ -66,6 +66,19 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   **Hilfskonto**, mit dem nur die „Einkaufsliste“ geteilt ist. Neue Einträge landen jede Minute
   in der Einkaufsliste und werden in Keep abgehakt. Die Anmeldung bei `android.clients.google.com`
   muss über `node:https` laufen (Google lehnt ALPN ab, also kein `fetch`).
+- Google Kalender (seit 0.6.0, `lib/gcal.js`): Jede offene Aufgabe mit Frist ist ein ganztägiger Termin
+  im gemeinsamen Kalender „WoopieTodo“ (Holger angelegt, für Loreen freigegeben). Frist ändern verschiebt den Termin,
+  erledigt, gelöscht oder Frist entfernt löscht ihn. Aufgaben aus Mails zählen mit, Beispiel-Aufgaben nicht. Titel = Aufgabe,
+  Beschreibung = wer übernimmt, Notiz, Link zur App. Termine blockieren keine Zeit (`transparent`).
+  Zugang über ein **Dienstkonto** (Google-Cloud-Projekt „WoopieTodo“, Calendar API aktiviert), dem nur dieser Kalender
+  freigegeben ist („Änderungen an Terminen vornehmen“), wie das Keep-Hilfskonto. Render: `GOOGLE_CALENDAR_ID`
+  (…@group.calendar.google.com) und `GOOGLE_SERVICE_ACCOUNT_JSON` (kompletter Inhalt der Schlüssel-Datei).
+  Abgleich statt Einzelaufrufe: `db.settings.gcal.events` merkt je Aufgabe einen Fingerabdruck; abgeglichen wird
+  2 s nach jedem `save()` (`onSave` in `lib/store.js`) und alle 5 Minuten. Termin-Kennung = `todo` + sha1 der Aufgaben-ID
+  (Google erlaubt nur 0–9 und a–v, also kein „w“), dadurch nie doppelt; PUT, bei 404 POST, bei 409 wieder PUT.
+  Fehler stehen übersetzt im Hinweis oben und im Menü („Google Kalender verbunden · n Termine“).
+  In der Google-Kalender-Oberfläche heißt die Freigabe inzwischen „Geteilt mit“ (nicht „Für bestimmte Personen freigeben“),
+  der Kalender steht unter „Meine Kalender“.
 - Notizen beim Einsprechen (seit 0.4.13): Signalwörter „Notiz“, „Info dazu“, „Hinweis“, „Anmerkung“
   hängen alles danach an die Aufgabe direkt davor. Claude erkennt Zusätze (wie, womit, wo, für wen)
   auch ohne Signalwort. Im Zweifel lieber eine eigene Aufgabe als etwas verschlucken. Das einfache
@@ -147,7 +160,7 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
 Im Repo gibt es keine Tests. Bisher wurde so geprüft:
 - Server mit einem Testpasswort und eigenem `DATA_DIR` starten. Claude, Mailtrap und Keep durch kleine
   Nachbauten ersetzen, die Adressen über `ANTHROPIC_API_BASE`, `MAILTRAP_API_BASE`, `KEEP_AUTH_URL`
-  und `KEEP_CHANGES_URL` umbiegen. Kurze Fantasie-Schlüssel gelten als Platzhalter (Mindestlängen in `lib/keys.js`).
+  und `KEEP_CHANGES_URL` umbiegen. Für den Kalender `GCAL_TOKEN_URL` und `GCAL_API_BASE` (Nachbau mit eigenem RSA-Schlüssel). Kurze Fantasie-Schlüssel gelten als Platzhalter (Mindestlängen in `lib/keys.js`).
 - Mit Playwright Screenshots in Handy-Größe (390×844, `isMobile`, `hasTouch`) und am Desktop machen
   und anschauen.
 - Echte Geräte und echte Dienste kann nur Holger prüfen. Das immer dazusagen.

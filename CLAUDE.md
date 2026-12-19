@@ -181,8 +181,12 @@ Im Repo gibt es keine Tests. Bisher wurde so geprüft:
   Nacht). Holger hat **B „Zart“** gewählt (Farben mit Petrol zart gemischt), nicht A „Kräftig“. Entwürfe:
   „Himmel: der ganze Tag“, „Himmel A/B“; Farben und Phasen stehen im Script von `Himmel-B-Zart.dc.html`
   (PHASES, soften, skyAt, bestInk). Karten bleiben weiß, Schrift auf dem Hintergrund wechselt je nach Kontrast
-  hell/dunkel, Sterne ruhig bei „Bewegung reduzieren“. Ort für die Sonnenzeiten: Ingolstadt (etwa 48,77° N, 11,43° O). Holger will
-  vor der Umsetzung Ideen, wie der Tag (meist hellblau) abwechslungsreicher wird. Umsetzung erst nach „entwickeln und hochladen“. Ändert die Design-Regel „Petrol zart“ (dann dort nachtragen).
+  hell/dunkel, Sterne ruhig bei „Bewegung reduzieren“. Ort für die Sonnenzeiten: Ingolstadt (etwa 48,77° N, 11,43° O). Damit der Tag
+  (meist hellblau) abwechslungsreicher wird, gibt es seit 19.12.2026 zwei weitere Entwürfe auf Basis von B:
+  „Himmel C – Alles mit Wetter“ und „Himmel D – Alles ohne Wetter“. Beide: Sonnenschein wandert mit dem Sonnenstand
+  (im Winter tief, im Sommer hoch), Mond in echter Phase, Jahreszeiten-Tönung, langsame Schleierwolken. Nur C: Wetter
+  (Wolkig, Bedeckt, Regen, Schnee), später aus einem Wetterdienst für Ingolstadt. Logik im Script von
+  `Himmel-C-Wetter.dc.html` (SEASONS2, WEATHER, sky2, sunStyle, moonInfo). Holgers Wahl zwischen C und D steht aus. Umsetzung erst nach „entwickeln und hochladen“. Ändert die Design-Regel „Petrol zart“ (dann dort nachtragen).
 
 - Kurzbefehl fürs iPhone: Diktat über einer anderen App (z. B. Rezept) oder Text aus dem
   Teilen-Menü an WoopieTodo schicken. Braucht einen eigenen Eingang mit Geheimschlüssel.

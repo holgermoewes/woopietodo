@@ -165,6 +165,12 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
 - Einkauf: eigener Reiter mit Kacheln (3 Spalten), Name oben links mit automatisch kleinerer Schrift, Menge unten.
 - Fenster (Unterlagen, Eingesprochenes, Frag die App) gleiten schnell von unten herein und wieder hinaus,
   mit derselben oben durchsichtigen Abdunkelung. Neue Fenster in dieselben CSS-Regeln aufnehmen (`.sheet`, `body.show-…`).
+  „Aufgabe ändern“ (Handy) gleitet seit 0.7.2 genauso herein und hinaus (Holger). Es hängt in der Karte, deshalb eigene Regeln:
+  Klasse `.enter` (Animation `editin`) beim Öffnen, `.leave` beim Schließen; `endEdit()` zeichnet erst nach 190 ms neu,
+  in der Zeit bekommt ein neu gezeichnetes Formular gleich `.leave` (`editLeaving`). Am Desktop klappt es in der Karte weich auf.
+- Karte auf- und zuklappen (seit 0.7.2): ganz kurz weich (170 ms auf, 130 ms zu), `growIn()`/`collapseCard()` in
+  `public/app.js` mit der Web-Animations-API. Während des Zuklappens zeichnet die App nicht neu (`cardAnim` in `isBusy`).
+  Bei „Bewegung reduzieren“ ohne Animation.
 - App-Symbol (seit 0.4.14, Vorschlag B „Petrol zart“ im Canvas): Hintergrund-Verlauf Petrol zart, weißes
   abgerundetes Quadrat mit rotem Häkchen `#C75A2E`. Dateien `public/icon.svg` (mit runden Ecken, für den Browser-Tab),
   `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` (eckig, ohne Transparenz).

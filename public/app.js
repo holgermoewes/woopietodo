@@ -261,8 +261,12 @@ function taskEl(t) {
   const main = h('button', {
     class: 'main', type: 'button', 'aria-expanded': String(isOpen || isEditing),
     onclick: () => {
-      if (isEditing) { edit = null; } else if (openIds.has(t.id)) openIds.delete(t.id); else openIds.add(t.id);
+      if (cardAnim) return;
+      if (isEditing) { edit = null; render(true); return; }
+      if (openIds.has(t.id)) { collapseCard(t.id); return; }
+      openIds.add(t.id);
       render(true);
+      growIn(liveCard(t.id)?.querySelector('.details'));
     },
   }, h('span', { class: 'ttl' }, t.title), metaLine(t));
   const row = h('div', { class: 'row' }, check, main);
@@ -304,19 +308,65 @@ function taskEl(t) {
   return art;
 }
 
+// ---------- Kurze Animationen: Karte auf- und zuklappen ----------
+
+let cardAnim = false;
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isPhone = () => window.matchMedia('(max-width: 899px)').matches;
+const liveCard = (id) => [...document.querySelectorAll('.task')].find((e) => e.dataset.id === id);
+
+function growIn(el) {
+  if (!el || !el.animate || reduceMotion()) return;
+  const cs = getComputedStyle(el);
+  el.style.overflow = 'hidden';
+  el.animate([
+    { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
+    { height: `${el.offsetHeight}px`, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 },
+  ], { duration: 170, easing: 'cubic-bezier(.2, .8, .2, 1)' }).onfinish = () => { el.style.overflow = ''; };
+}
+function collapseCard(id) {
+  const el = liveCard(id)?.querySelector('.details');
+  const done = () => { cardAnim = false; openIds.delete(id); render(true); };
+  if (!el || !el.animate || reduceMotion()) { done(); return; }
+  cardAnim = true;
+  const cs = getComputedStyle(el);
+  el.style.overflow = 'hidden';
+  const a = el.animate([
+    { height: `${el.offsetHeight}px`, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 },
+    { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
+  ], { duration: 130, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' });
+  a.onfinish = done;
+  setTimeout(() => { if (cardAnim) done(); }, 400); // falls das Ende der Animation nie gemeldet wird
+}
+
 // ---------- Ändern ----------
 
+let editLeaving = false;
 function startEdit(t) {
   edit = { id: t.id, title: t.title, due: t.due || '', assignee: t.assignee || '', note: t.note || '', removeAtt: new Set(), confirmDelete: false };
   openIds.delete(t.id);
   render(true);
-  setBackdrop(window.matchMedia('(max-width: 899px)').matches);
+  const form = document.querySelector('.task.editing .edit');
+  if (form && !reduceMotion()) {
+    if (isPhone()) {
+      form.classList.add('enter');
+      form.addEventListener('animationend', () => form.classList.remove('enter'), { once: true });
+    } else growIn(form);
+  }
+  setBackdrop(isPhone());
   setTimeout(() => document.querySelector('.task.editing .edit input')?.focus({ preventScroll: true }), 50);
 }
 function endEdit() {
-  edit = null;
+  if (editLeaving) return;
   setBackdrop(false);
-  render(true);
+  const form = document.querySelector('.task.editing .edit');
+  if (!form || !isPhone() || reduceMotion()) { edit = null; render(true); return; }
+  // Fenster gleitet nach unten hinaus wie „Unterlagen“, erst danach wird neu gezeichnet
+  editLeaving = true;
+  if (form.contains(document.activeElement)) document.activeElement.blur();
+  form.classList.remove('enter');
+  form.classList.add('leave');
+  setTimeout(() => { editLeaving = false; edit = null; render(true); }, 190);
 }
 function refreshEdit() {
   const t = state.tasks.find((x) => x.id === edit?.id);
@@ -388,7 +438,7 @@ function editEl(t) {
   }, edit.confirmDelete ? 'Wirklich löschen?' : 'Löschen');
 
   return h('form', {
-    class: 'edit',
+    class: editLeaving ? 'edit leave' : 'edit',
     onsubmit: async (e) => {
       e.preventDefault();
       const changes = { title: edit.title, due: edit.due || null, assignee: edit.assignee || null, note: edit.note };
@@ -439,7 +489,7 @@ function greeting() {
 }
 
 function isBusy() {
-  return Boolean(edit) || celebrating.size > 0 || yay.size > 0 || pressing || $('#item-dialog').open || $('#imp-dialog').open
+  return Boolean(edit) || cardAnim || celebrating.size > 0 || yay.size > 0 || pressing || $('#item-dialog').open || $('#imp-dialog').open
     || ['type-text'].includes(document.activeElement?.id) || document.activeElement?.tagName === 'SELECT';
 }
 

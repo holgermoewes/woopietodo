@@ -1,7 +1,7 @@
 // WoopieTodo: hält die App-Dateien bereit, damit sie im Funkloch (z. B. im Supermarkt)
 // weiter funktioniert. Immer zuerst das Netz; nur ohne Verbindung die gespeicherte Fassung.
 // Daten (/api/…) werden nie hier gespeichert, die verwaltet die App selbst.
-const CACHE = 'woopietodo-0.7.1';
+const CACHE = 'woopietodo-0.7.2';
 const SHELL = ['/', '/app.js', '/icons.js', '/sky.js', '/style.css', '/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

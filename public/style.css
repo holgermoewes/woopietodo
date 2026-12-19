@@ -495,7 +495,13 @@ dialog p { margin: 12px 0 16px; color: var(--ink-2); font-weight: 700; }
   }
   .edit-head { display: flex; justify-content: space-between; align-items: center; }
   .edit-head h3 { font-family: var(--display); font-weight: 400; font-size: 21px; }
+  /* „Aufgabe ändern“ gleitet wie „Unterlagen“ von unten herein und wieder hinaus */
+  .task.editing .edit { will-change: transform; }
+  .task.editing .edit.enter { animation: editin .22s cubic-bezier(.2, .8, .2, 1); }
+  .task.editing .edit.leave { transform: translate3d(0, 105%, 0); transition: transform .19s cubic-bezier(.4, 0, 1, 1); }
 }
+@keyframes editin { from { transform: translate3d(0, 105%, 0); } }
+@media (prefers-reduced-motion: reduce) { .task.editing .edit.enter { animation: none; } .task.editing .edit.leave { transition: none; } }
 
 /* ---------- Desktop ---------- */
 @media (min-width: 900px) {

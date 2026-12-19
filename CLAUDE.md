@@ -190,7 +190,10 @@ Im Repo gibt es keine Tests. Bisher wurde so geprüft:
   Geplant: Wetter holt der Server (fester Ort Ingolstadt, kostenloser Dienst ohne Schlüssel, etwa alle 30 Minuten),
   die Handys bekommen es mit `/api/state`. Himmel rechnet der Browser selbst aus der Uhrzeit, läuft also auch offline.
   Fällt etwas aus: zurück auf Petrol zart bzw. letztes bekanntes Wetter. `theme-color` (Statusleiste) soll der oberen
-  Himmelsfarbe folgen. Regen/Schnee auf Handys mit weniger Tropfen, nur `transform`-Animationen. Umsetzung erst nach „entwickeln und hochladen“. Ändert die Design-Regel „Petrol zart“ (dann dort nachtragen).
+  Himmelsfarbe folgen. Regen/Schnee auf Handys mit weniger Tropfen, nur `transform`-Animationen.
+  Schalter (Holger, 19.12.2026): im Menü „Himmel nach Tageszeit“ an/aus, **je Person** (Wookie/Püppi), gespeichert
+  auf dem Server, gilt also auf allen Geräten der Person; aus = Petrol zart wie bisher. Gleiche Bauart wie
+  „Bildschirm anlassen“ (`aria-pressed`). Standard: an. Umsetzung erst nach „entwickeln und hochladen“. Ändert die Design-Regel „Petrol zart“ (dann dort nachtragen).
 
 - Kurzbefehl fürs iPhone: Diktat über einer anderen App (z. B. Rezept) oder Text aus dem
   Teilen-Menü an WoopieTodo schicken. Braucht einen eigenen Eingang mit Geheimschlüssel.

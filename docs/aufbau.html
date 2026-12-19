@@ -110,7 +110,7 @@ footer{font-size:14px;color:var(--muted)}
 <div class="wrap">
 <h1>So hängt WoopieTodo zusammen</h1>
 <p class="lead">Die App ist ein kleines Programm auf einem Server in Frankfurt. Ihr redet, tippt oder leitet Mails weiter, und ein paar Helfer im Internet erledigen Teilaufgaben: zuhören, mitdenken, Mails annehmen, Einkaufsliste und Kalender abgleichen.</p>
-<p class="meta">Stand: Version 0.6.1 · 19. Dezember 2026 · Claude hält diese Seite bei jeder neuen Version aktuell.</p>
+<p class="meta">Stand: Version 0.7.0 · 19. Dezember 2026 · Claude hält diese Seite bei jeder neuen Version aktuell.</p>
 <nav class="scroll" aria-label="Abschnitte">
 <a href="#karte">Übersicht</a><a href="#ablaeufe">Was wann passiert</a><a href="#ausfall">Wenn etwas ausfällt</a><a href="#speicher">Wo was liegt</a><a href="#versionen">Zuletzt neu</a>
 </nav>
@@ -130,6 +130,7 @@ footer{font-size:14px;color:var(--muted)}
 <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></symbol>
 <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
 <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></symbol>
 <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v16M6 14l6 6 6-6"/></symbol>
@@ -139,7 +140,7 @@ footer{font-size:14px;color:var(--muted)}
 
 <section id="karte" class="band" aria-label="Übersicht">
 <div class="wrap">
-<div class="map" role="img" aria-label="Schaubild: Wookie und Püppi nutzen die App auf iPhones, Tablet und Computer. In der Mitte die App auf dem Server mit ihrem Gedächtnis. Links kommen Mails, Einkaufsliste und Bilder herein, rechts helfen Whisper und Claude, und Termine gehen in den Google Kalender. Unten GitHub und Render, wo der Bauplan liegt und gebaut wird.">
+<div class="map" role="img" aria-label="Schaubild: Wookie und Püppi nutzen die App auf iPhones, Tablet und Computer. In der Mitte die App auf dem Server mit ihrem Gedächtnis. Links kommen Mails, Einkaufsliste, Bilder und das Wetter herein, rechts helfen Whisper und Claude, und Termine gehen in den Google Kalender. Unten GitHub und Render, wo der Bauplan liegt und gebaut wird.">
 
 <div class="zone z-you">
 <div class="zt">Ihr zwei</div>
@@ -157,6 +158,7 @@ footer{font-size:14px;color:var(--muted)}
 <div class="node in"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg></span><b>Mailtrap</b><p class="what">Euer Briefkasten für weitergeleitete Mails. Mailtrap meldet neue Mails sofort, zur Sicherheit schaut die App alle 2 Minuten selbst nach.</p><p class="dir in">liefert an die App: Mails mit Anhängen</p></div>
 <div class="node in"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg></span><b>Bilder aus Mails</b><p class="what">Steckt der QR-Code im Mailtext, holt die App die Bilder vom Server des Händlers und sucht darin.</p><p class="dir in">liefert an die App: QR-Codes</p></div>
 <div class="node in"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-cart"/></svg></span><b>Google Keep</b><p class="what">Die Liste „Einkaufsliste“, geteilt mit einem Hilfskonto. Jede Minute holt die App neue Einträge und hakt sie in Keep ab.</p><p class="dir in">liefert an die App: Einkäufe</p></div>
+<div class="node in"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg></span><b>Wetterdienst (Open-Meteo)</b><p class="what">Sagt, wie das Wetter gerade in Ingolstadt ist. Die App fragt alle 30 Minuten nach, kostenlos und ohne Schlüssel.</p><p class="dir in">liefert an die App: sonnig, wolkig, bedeckt, Regen oder Schnee</p></div>
 </div>
 
 <div class="arrow a1"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg><span>holt ab</span></div>
@@ -166,7 +168,7 @@ footer{font-size:14px;color:var(--muted)}
 <div><h3>WoopieTodo</h3><p class="sub">Läuft rund um die Uhr bei Render in Frankfurt</p></div>
 <div class="does"><span>Aufgaben</span><span>Einkauf</span><span>Gemerktes</span><span>Unterlagen</span><span>Frag die App</span></div>
 <div class="mem"><svg class="i" aria-hidden="true"><use href="#i-db"/></svg><p><b>Gedächtnis:</b> eine Datei mit allen Aufgaben, Einkäufen und Gemerktem, daneben ein Ordner für Anhänge und Sprachaufnahmen. Jeden Tag eine Sicherung, 14 Tage lang.</p></div>
-<div class="mem"><svg class="i" aria-hidden="true"><use href="#i-qr"/></svg><p><b>Kann selbst:</b> QR-Codes in Bildern und PDFs finden, Einkäufe in 13 Abteilungen sortieren, Termine in deutscher Zeit rechnen, ohne Netz abhaken und später nachholen.</p></div>
+<div class="mem"><svg class="i" aria-hidden="true"><use href="#i-qr"/></svg><p><b>Kann selbst:</b> QR-Codes in Bildern und PDFs finden, Einkäufe in 13 Abteilungen sortieren, Termine in deutscher Zeit rechnen, Sonnenauf- und -untergang für den Himmel ausrechnen, ohne Netz abhaken und später nachholen.</p></div>
 </div>
 </div>
 
@@ -197,7 +199,7 @@ footer{font-size:14px;color:var(--muted)}
 <section id="ablaeufe" class="band" aria-label="Was wann passiert">
 <div class="wrap">
 <h2>Was wann passiert</h2>
-<p class="lead">Sechs typische Wege, Schritt für Schritt. Der grüne Punkt ist das, was ihr am Ende seht.</p>
+<p class="lead">Sieben typische Wege, Schritt für Schritt. Der grüne Punkt ist das, was ihr am Ende seht.</p>
 <div class="flows">
 
 <article class="flow">
@@ -267,6 +269,17 @@ footer{font-size:14px;color:var(--muted)}
 </ol>
 </article>
 
+<article class="flow">
+<h3><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg></span>Himmel nach Tageszeit</h3>
+<ol class="steps">
+<li>Alle 30 Minuten fragt die App beim <span class="who">Wetterdienst</span> nach dem Wetter in Ingolstadt.</li>
+<li>Euer Handy bekommt das Wetter beim normalen Aktualisieren mit.</li>
+<li>Das Handy rechnet selbst aus der Uhrzeit, wo die Sonne steht und wie der Mond aussieht.</li>
+<li>Ihr seht den passenden Himmel: Morgenrot, Mittagsblau, Abendrot, Nacht mit Sternen, dazu Wolken, Regen oder Schnee.</li>
+</ol>
+<p class="note">Jeder schaltet ihn im Menü für sich an oder aus, das gilt dann auf allen eigenen Geräten. Der Wetterdienst erfährt nichts über euch.</p>
+</article>
+
 </div>
 </div>
 </section>
@@ -284,6 +297,7 @@ footer{font-size:14px;color:var(--muted)}
 <tr><td>Mailtrap</td><td data-l="Was ihr merkt">Weitergeleitete Mails kommen nicht an.</td><td data-l="Was weiter geht">Alles andere. Screenshots gehen weiterhin über die Büroklammer.</td></tr>
 <tr><td>Google Keep</td><td data-l="Was ihr merkt">Neue Keep-Einträge kommen nicht rüber.</td><td data-l="Was weiter geht">Der Reiter „Einkauf“ funktioniert normal.</td></tr>
 <tr><td>Google Kalender</td><td data-l="Was ihr merkt">Termine werden nicht eingetragen oder verschoben.</td><td data-l="Was weiter geht">Alles andere. Sobald es wieder geht, holt die App alles nach.</td></tr>
+<tr><td>Wetterdienst</td><td data-l="Was ihr merkt">Der Himmel zeigt das zuletzt bekannte Wetter, nach 3 Stunden einfach klaren Himmel.</td><td data-l="Was weiter geht">Alles. Tageszeit, Sonne und Sterne rechnet das Handy selbst.</td></tr>
 <tr><td>Internet am Handy</td><td data-l="Was ihr merkt">Oben steht „Gerade keine Verbindung“.</td><td data-l="Was weiter geht">Abhaken klappt trotzdem, die App holt es nach.</td></tr>
 <tr><td>Render</td><td data-l="Was ihr merkt">Die App ist nicht erreichbar.</td><td data-l="Was weiter geht">Nichts. Die Daten liegen sicher auf der Festplatte und sind nach dem Neustart wieder da.</td></tr>
 </tbody>
@@ -303,6 +317,7 @@ footer{font-size:14px;color:var(--muted)}
 <li><b>Nicht</b> bei GitHub: Dort liegt nur der Bauplan, keine einzige Aufgabe.</li>
 <li><b>Kein Zugriff</b> auf eure echten Postfächer. Mails kommen nur, wenn ihr sie weiterleitet.</li>
 <li><b>Google</b> sieht nur, was die App bewusst hinschickt: die Einkaufsliste in Keep und die Termine im Kalender „WoopieTodo“.</li>
+<li><b>Der Wetterdienst</b> bekommt nur den festen Ort Ingolstadt, nie euren Standort.</li>
 </ul>
 </div>
 <div class="box">
@@ -314,6 +329,7 @@ footer{font-size:14px;color:var(--muted)}
 <li><code>ANTHROPIC_API_KEY</code> für Claude</li>
 <li><code>MAILTRAP_API_TOKEN</code> für den Mail-Briefkasten</li>
 <li><code>GOOGLE_CALENDAR_ID</code> und <code>GOOGLE_SERVICE_ACCOUNT_JSON</code> für den Kalender</li>
+<li>Der Wetterdienst braucht keinen Schlüssel.</li>
 <li>Die Anmeldung fürs Keep-Hilfskonto speichert die App selbst, eingerichtet im Menü unter „Google Keep“.</li>
 </ul>
 </div>
@@ -325,6 +341,7 @@ footer{font-size:14px;color:var(--muted)}
 <div class="wrap">
 <h2>Zuletzt neu</h2>
 <ol class="timeline">
+<li><b>0.7.0</b><span>Himmel nach Tageszeit mit Wetter, im Menü je Person an- und ausschaltbar. Die Begrüßung sagt jetzt richtig „Guten Morgen“ und „Hallo“.</span></li>
 <li><b>0.6.1</b><span>Kalender verzeiht Kopierfehler bei der Kalender-ID und sagt bei Problemen, welche ID er sucht.</span></li>
 <li><b>0.6.0</b><span>Aufgaben mit Frist erscheinen im Google Kalender „WoopieTodo“.</span></li>
 <li><b>0.5.4</b><span>QR-Codes aus dem Mailtext werden zuverlässiger gefunden. Mit PDF wird nur das PDF angehängt, sonst nur das QR-Bild.</span></li>

@@ -1,5 +1,6 @@
 // WoopieTodo – Oberfläche
 import { avatar, miniIcon, pillColors, ICON } from '/icons.js';
+import { updateSky } from '/sky.js';
 
 const $ = (sel) => document.querySelector(sel);
 let state = null;
@@ -431,7 +432,7 @@ async function retryCapture(id) {
 // ---------- Gesamtbild ----------
 
 function greeting() {
-  const hour = Number(fmtHour.format(new Date()));
+  const hour = parseInt(fmtHour.format(new Date()), 10);
   if (hour < 11) return 'Guten Morgen';
   if (hour < 18) return 'Hallo';
   return 'Guten Abend';
@@ -671,11 +672,13 @@ async function refresh(force = false, silent = false) {
     state = fresh;
     if (!queue.length) setOffline(false);
     cacheState();
+    updateSky(state);
+    applySkyToggle();
     if (!silent) render(force);
   } catch (err) {
     if (err.network) {
       setOffline(true);
-      if (!state) { state = cachedState(); if (state) render(true); }
+      if (!state) { state = cachedState(); if (state) { updateSky(state); applySkyToggle(); render(true); } }
       else if (!silent) render(force);
     } else if (!/anmelden/.test(err.message)) {
       $('#banner').hidden = false;
@@ -1739,6 +1742,33 @@ for (const b of [$('#kitchen')]) {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { applyKitchen(); refresh(); }
+});
+
+// ---------- Himmel nach Tageszeit: je Person an oder aus ----------
+
+function applySkyToggle() {
+  const on = state?.prefs?.sky !== false;
+  const b = $('#sky-toggle');
+  b.setAttribute('aria-pressed', String(on));
+  b.textContent = on ? 'Himmel nach Tageszeit: an' : 'Himmel nach Tageszeit: aus';
+}
+$('#sky-toggle').addEventListener('click', async () => {
+  if (!state) return;
+  const before = state.prefs?.sky !== false;
+  state.prefs = { ...(state.prefs || {}), sky: !before };
+  updateSky(state);
+  applySkyToggle();
+  try {
+    const r = await api('/api/prefs', { method: 'POST', json: { sky: !before } });
+    state.prefs = { ...state.prefs, sky: r.sky };
+    cacheState();
+    toast(r.sky ? 'Der Himmel folgt jetzt der Tageszeit.' : 'Wieder der ruhige Hintergrund.');
+  } catch (err) {
+    state.prefs = { ...state.prefs, sky: before };
+    toast(err.network ? 'Gerade keine Verbindung. Bitte gleich nochmal.' : err.message);
+  }
+  updateSky(state);
+  applySkyToggle();
 });
 const loadedOn = fmtIso.format(new Date());
 setInterval(() => {

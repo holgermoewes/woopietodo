@@ -21,6 +21,7 @@ import { cleanMailText } from './lib/mailtext.js';
 import { ask, memoList } from './lib/ask.js';
 import { keepStatus, connectKeep, disconnectKeep, syncKeep, startKeepSync } from './lib/keep.js';
 import { berlinToday, isIsoDate } from './lib/dates.js';
+import { weatherState, startWeatherSync } from './lib/weather.js';
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const PORT = Number(process.env.PORT) || 3000;
@@ -154,7 +155,20 @@ app.get('/api/state', (req, res) => {
     imports: db.imports.slice(0, 6),
     shop: shopState(),
     memoCount: (db.memos || []).length,
+    weather: weatherState(),
+    prefs: { sky: db.settings.sky?.[req.user] !== false },
   });
+});
+
+// Einstellungen je Person (gelten auf allen Geräten dieser Person)
+app.post('/api/prefs', (req, res) => {
+  const db = getDb();
+  if (typeof req.body?.sky === 'boolean') {
+    db.settings.sky ||= {};
+    db.settings.sky[req.user] = req.body.sky;
+    save();
+  }
+  res.json({ sky: db.settings.sky?.[req.user] !== false });
 });
 
 // --- Eingaben --------------------------------------------------------------
@@ -444,6 +458,7 @@ migrateShoppingTasks();
 }
 startKeepSync();
 startCalendarSync();
+startWeatherSync();
 setTimeout(() => rescanStoredPdfs().catch((err) => console.error('PDFs durchsuchen:', err.message)), 3000);
 
 app.listen(PORT, () => {

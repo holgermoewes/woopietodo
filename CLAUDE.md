@@ -123,6 +123,26 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
 - Oberfläche: `public/app.js` ist Vanilla-JS. Helfer `h()` baut Elemente, `fill()` füllt sie
   (filtert null/false, sonst steht „null“ als Text da), `api()` holt Daten. `api()` markiert
   Netzwerkfehler mit `{network:true}` und bricht nach 12 s ab, bei Uploads nach 180 s.
+- Himmel nach Tageszeit (seit 0.7.0, Entwurf C „Alles mit Wetter“ im Canvas, auf Basis von B „Zart“): Der Hintergrund
+  folgt dem Sonnenstand in Ingolstadt (48,7665° N, 11,4258° O): Nacht mit Sternen, Dämmerung, Sonnenaufgang, Mittagsblau,
+  Abendrot. Dazu Sonnenschein, der mit dem Sonnenstand wandert (Winter tief, Sommer hoch), Mond in echter Phase,
+  Jahreszeiten-Tönung, Schleierwolken und Wetter (sonnig, wolkig, bedeckt, Regen, Schnee).
+  `public/sky.js` rechnet alles im Browser aus der Uhrzeit (NOAA-Näherung, Zeitzone Europe/Berlin), läuft also offline.
+  Farben und Phasen: `PHASES`, `SEASON_TINT`, `WEATHER` (gleiche Werte wie im Canvas-Entwurf `Himmel-C-Wetter.dc.html`).
+  Das Element `#sky` liegt fest hinter allem (`z-index:-1`), sichtbar nur mit `body.sky`; `body::before` (Petrol zart) ist
+  dann versteckt. Schrift auf dem Hintergrund (Begrüßung, Gruppen-Überschriften, Reiter, Hinweise) bekommt je nach Kontrast
+  an ihrer Bildschirmhöhe dunkel `#2C3440` oder hell `#F5F2EA` als Inline-`color` (Listen `STRONG`/`SOFTER`; neu an die
+  Seite gesetzte Texte dort eintragen). Neu berechnet bei Scrollen, Größe, DOM-Änderungen und jede Minute.
+  `theme-color` folgt der oberen Himmelsfarbe. Regen 40 Tropfen am Handy (70 am Desktop), Schnee 30/46, nur
+  `transform`-Animationen; bei „Bewegung reduzieren“ steht alles still, ohne Tropfen. Jeder Fehler im Himmel schaltet
+  ihn ab (`safely`), dann gilt wieder Petrol zart.
+  Wetter (`lib/weather.js`): Der Server fragt Open-Meteo alle 30 Minuten (ohne Schlüssel, fester Ort, nie der Standort
+  der Handys), hält es nur im Speicher und liefert `weather:{kind}` mit `/api/state`. Älter als 3 Stunden oder nicht
+  abrufbar: `kind:null`, der Himmel ist dann klar. Testen: `WEATHER_API_BASE` (Nachbau), `WEATHER_OFF=1` schaltet ab.
+  Schalter im Menü „Himmel nach Tageszeit: an/aus“ (`#sky-toggle`, `aria-pressed`) **je Person**: `POST /api/prefs {sky}`,
+  gespeichert in `db.settings.sky[Name]`, `/api/state` liefert `prefs.sky` (Standard an). Gilt auf allen Geräten der Person,
+  der andere Nutzer bleibt unberührt.
+- Begrüßung: Bis 0.6.1 stand immer „Guten Abend“, weil `Number("07 Uhr")` keine Zahl ergibt. Seit 0.7.0 `parseInt`.
 - Offline: Warteschlange `wt-queue` in localStorage, optimistisches Abhaken. Der Service Worker
   holt erst aus dem Netz, dann aus dem Cache (5 s Zeitlimit).
 
@@ -131,7 +151,8 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
 - Schriften: **Young Serif** für Überschriften (immer Stärke 400), **DM Sans** für Text,
   Aufgaben-Titel in Stärke 500. Keine Schreibschrift.
 - Farben: Rot `#C75A2E`, kleine rote Schrift `#A84A22`, Grün `#6E7A3F`.
-  Hintergrund-Verlauf „Petrol zart“: `linear-gradient(180deg,#F5F2EA 0%,#E3E9E6 55%,#CCDADD 100%)`.
+  Hintergrund-Verlauf „Petrol zart“: `linear-gradient(180deg,#F5F2EA 0%,#E3E9E6 55%,#CCDADD 100%)`. Seit 0.7.0 nur,
+  wenn „Himmel nach Tageszeit“ aus ist oder ausfällt; sonst der Himmel (Variante B „Zart“, nicht A „Kräftig“). Karten bleiben weiß.
 - Aufgaben: jede eine eigene weiße Karte (8 px Abstand, leichter Schatten), Gruppen
   „Aktuell“ (mit Stern), „Mit Termin“ (nach Frist) und „Alles andere“ (neueste zuerst). Stern rechts: leer grau `#9AA0A6`, gesetzt rot `#C75A2E`.
 - „… übernimmt“ auf der Karte (seit 0.5.3): Wookie grün (`#E5E8D5`, Schrift `#4E5A26`, Pfote), Püppi Rosé
@@ -168,32 +189,13 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
 
 Im Repo gibt es keine Tests. Bisher wurde so geprüft:
 - Server mit einem Testpasswort und eigenem `DATA_DIR` starten. Claude, Mailtrap und Keep durch kleine
-  Nachbauten ersetzen, die Adressen über `ANTHROPIC_API_BASE`, `MAILTRAP_API_BASE`, `KEEP_AUTH_URL`
+  Nachbauten ersetzen, die Adressen über `ANTHROPIC_API_BASE`, `MAILTRAP_API_BASE`, `WEATHER_API_BASE`, `KEEP_AUTH_URL`
   und `KEEP_CHANGES_URL` umbiegen. Für den Kalender `GCAL_TOKEN_URL` und `GCAL_API_BASE` (Nachbau mit eigenem RSA-Schlüssel). Kurze Fantasie-Schlüssel gelten als Platzhalter (Mindestlängen in `lib/keys.js`).
 - Mit Playwright Screenshots in Handy-Größe (390×844, `isMobile`, `hasTouch`) und am Desktop machen
-  und anschauen.
+  und anschauen. Für den Himmel die Uhr mit `ctx.clock.setFixedTime` stellen und das Wetter über `page.route('**/api/state')`.
 - Echte Geräte und echte Dienste kann nur Holger prüfen. Das immer dazusagen.
 
 ## Offene Ideen (nur auf Wunsch)
-
-- **Himmel nach Tageszeit** (Entwurf im Canvas, 19.12.2026, noch nicht programmiert): Der Hintergrund-Verlauf folgt
-  dem Sonnenstand (Nacht mit Sternen, Dämmerung, Sonnenaufgang gelb unten/dunkelblau oben, Mittag blau, Abendrot,
-  Nacht). Holger hat **B „Zart“** gewählt (Farben mit Petrol zart gemischt), nicht A „Kräftig“. Entwürfe:
-  „Himmel: der ganze Tag“, „Himmel A/B“; Farben und Phasen stehen im Script von `Himmel-B-Zart.dc.html`
-  (PHASES, soften, skyAt, bestInk). Karten bleiben weiß, Schrift auf dem Hintergrund wechselt je nach Kontrast
-  hell/dunkel, Sterne ruhig bei „Bewegung reduzieren“. Ort für die Sonnenzeiten: Ingolstadt (etwa 48,77° N, 11,43° O). Damit der Tag
-  (meist hellblau) abwechslungsreicher wird, gibt es seit 19.12.2026 zwei weitere Entwürfe auf Basis von B:
-  „Himmel C – Alles mit Wetter“ und „Himmel D – Alles ohne Wetter“. Beide: Sonnenschein wandert mit dem Sonnenstand
-  (im Winter tief, im Sommer hoch), Mond in echter Phase, Jahreszeiten-Tönung, langsame Schleierwolken. Nur C: Wetter
-  (Wolkig, Bedeckt, Regen, Schnee), später aus einem Wetterdienst für Ingolstadt. Logik im Script von
-  `Himmel-C-Wetter.dc.html` (SEASONS2, WEATHER, sky2, sunStyle, moonInfo). Holger hat **C (mit Wetter)** gewählt (19.12.2026).
-  Geplant: Wetter holt der Server (fester Ort Ingolstadt, kostenloser Dienst ohne Schlüssel, etwa alle 30 Minuten),
-  die Handys bekommen es mit `/api/state`. Himmel rechnet der Browser selbst aus der Uhrzeit, läuft also auch offline.
-  Fällt etwas aus: zurück auf Petrol zart bzw. letztes bekanntes Wetter. `theme-color` (Statusleiste) soll der oberen
-  Himmelsfarbe folgen. Regen/Schnee auf Handys mit weniger Tropfen, nur `transform`-Animationen.
-  Schalter (Holger, 19.12.2026): im Menü „Himmel nach Tageszeit“ an/aus, **je Person** (Wookie/Püppi), gespeichert
-  auf dem Server, gilt also auf allen Geräten der Person; aus = Petrol zart wie bisher. Gleiche Bauart wie
-  „Bildschirm anlassen“ (`aria-pressed`). Standard: an. Umsetzung erst nach „entwickeln und hochladen“. Ändert die Design-Regel „Petrol zart“ (dann dort nachtragen).
 
 - Kurzbefehl fürs iPhone: Diktat über einer anderen App (z. B. Rezept) oder Text aus dem
   Teilen-Menü an WoopieTodo schicken. Braucht einen eigenen Eingang mit Geheimschlüssel.

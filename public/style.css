@@ -999,3 +999,40 @@ body::before { transform: translateZ(0); will-change: transform; }
 .group-star svg { width: 15px; height: 15px; fill: currentColor; stroke: currentColor; }
 .group .task.pinned { box-shadow: 0 0 0 1px #F0D3C4, 0 2px 8px rgba(199, 90, 46, .10); }
 @media (prefers-reduced-motion: reduce) { .star-btn svg { transition: none; } }
+
+/* Himmel nach Tageszeit (seit 0.7.0, sky.js): liegt hinter allem, Karten bleiben weiß */
+#sky { display: none; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; transform: translateZ(0); }
+body.sky #sky { display: block; }
+body.sky::before { visibility: hidden; }
+.sky-sun { position: absolute; width: 340px; height: 340px; margin: -170px 0 0 -170px; border-radius: 50%; }
+.sky-stars { position: absolute; inset: 0; }
+.sky-star { position: absolute; border-radius: 50%; background: #FFF; box-shadow: 0 0 3px rgba(255, 255, 255, .8); animation: skytw 3.6s ease-in-out infinite; }
+@keyframes skytw { 0%, 100% { opacity: var(--o); } 50% { opacity: calc(var(--o) * .3); } }
+.sky-moon { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; filter: drop-shadow(0 0 6px rgba(255, 250, 235, .55)); }
+.sky-clouds, .sky-precip { position: absolute; inset: 0; }
+.sky-cloud {
+  position: absolute; left: 0; border-radius: 50%; will-change: transform;
+  background: radial-gradient(ellipse at 50% 60%, rgba(var(--c), var(--a)) 0%, rgba(var(--c), calc(var(--a) * .6)) 40%, rgba(var(--c), 0) 70%);
+  animation: skydrift linear infinite;
+}
+.sky-cloud::before, .sky-cloud::after { content: ""; position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(var(--c), var(--a)) 0%, rgba(var(--c), 0) 68%); }
+.sky-cloud::before { width: 55%; height: 120%; left: 14%; top: -38%; }
+.sky-cloud::after { width: 45%; height: 100%; left: 46%; top: -24%; }
+@keyframes skydrift { from { transform: translateX(-110%); } to { transform: translateX(calc(100vw + 20px)); } }
+.sky-drop { position: absolute; top: -24px; width: 1.3px; height: 17px; background: linear-gradient(rgba(255, 255, 255, 0), rgba(255, 255, 255, .75)); animation: skyfall linear infinite; will-change: transform; }
+@keyframes skyfall { to { transform: translateY(calc(100vh + 40px)); } }
+.sky-flake { position: absolute; border-radius: 50%; background: #FFF; animation: skysnow linear infinite; will-change: transform; }
+@keyframes skysnow { 0% { transform: translate(0, -60px); } 50% { transform: translate(12px, 50vh); } 100% { transform: translate(-6px, calc(100vh + 20px)); } }
+@media (min-width: 900px) { .sky-sun { width: 560px; height: 560px; margin: -280px 0 0 -280px; } }
+@media (prefers-reduced-motion: reduce) {
+  .sky-star, .sky-cloud, .sky-flake { animation: none; }
+  .sky-cloud { transform: translateX(30vw); }
+  .sky-drop { display: none; }
+}
+body.sky #sub b, body.sky .side-info b, body.sky .side-info a, body.sky .shop .list-head b { color: inherit; }
+body.sky .tabs { border-bottom-color: var(--sky-line, var(--line)); }
+body.sky .side-info { border-top-color: var(--sky-line, var(--line)); }
+@media (max-width: 899px) {
+  body.sky .tabs::before { background: var(--sky-bar, #F5F2EA); }
+  body.sky .composer { background: var(--sky-bottom, var(--bg-end)); }
+}

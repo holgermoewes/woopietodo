@@ -79,6 +79,9 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   Fehler stehen übersetzt im Hinweis oben und im Menü („Google Kalender verbunden · n Termine“).
   In der Google-Kalender-Oberfläche heißt die Freigabe inzwischen „Geteilt mit“ (nicht „Für bestimmte Personen freigeben“),
   der Kalender steht unter „Meine Kalender“.
+  Seit 0.6.1 verzeiht `GOOGLE_CALENDAR_ID` Kopierfehler (Anführungszeichen, Leerzeichen, ganzer Einbetten- oder iCal-Link,
+  `%40`), und die Meldung „Kalender nicht gefunden“ nennt die ID, die die App benutzt. Google antwortet mit 404 sowohl bei
+  falscher ID als auch bei fehlender Freigabe für das Dienstkonto. Erste Einrichtung (19.12.2026) endete mit dieser 404.
 - Notizen beim Einsprechen (seit 0.4.13): Signalwörter „Notiz“, „Info dazu“, „Hinweis“, „Anmerkung“
   hängen alles danach an die Aufgabe direkt davor. Claude erkennt Zusätze (wie, womit, wo, für wen)
   auch ohne Signalwort. Im Zweifel lieber eine eigene Aufgabe als etwas verschlucken. Das einfache

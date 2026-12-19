@@ -176,6 +176,14 @@ Im Repo gibt es keine Tests. Bisher wurde so geprüft:
 
 ## Offene Ideen (nur auf Wunsch)
 
+- **Himmel nach Tageszeit** (Entwurf im Canvas, 19.12.2026, noch nicht programmiert): Der Hintergrund-Verlauf folgt
+  dem Sonnenstand (Nacht mit Sternen, Dämmerung, Sonnenaufgang gelb unten/dunkelblau oben, Mittag blau, Abendrot,
+  Nacht). Holger hat **B „Zart“** gewählt (Farben mit Petrol zart gemischt), nicht A „Kräftig“. Entwürfe:
+  „Himmel: der ganze Tag“, „Himmel A/B“; Farben und Phasen stehen im Script von `Himmel-B-Zart.dc.html`
+  (PHASES, soften, skyAt, bestInk). Karten bleiben weiß, Schrift auf dem Hintergrund wechselt je nach Kontrast
+  hell/dunkel, Sterne ruhig bei „Bewegung reduzieren“. Offen: Ort für die Sonnenzeiten, Umsetzung erst nach „entwickeln
+  und hochladen“. Ändert die Design-Regel „Petrol zart“ (dann dort nachtragen).
+
 - Kurzbefehl fürs iPhone: Diktat über einer anderen App (z. B. Rezept) oder Text aus dem
   Teilen-Menü an WoopieTodo schicken. Braucht einen eigenen Eingang mit Geheimschlüssel.
 - Ansicht fürs Küchen-Tablet.

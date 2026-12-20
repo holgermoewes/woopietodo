@@ -205,6 +205,18 @@ Im Repo gibt es keine Tests. Bisher wurde so geprüft:
 
 ## Offene Ideen (nur auf Wunsch)
 
+- **Projekte** (Arbeitstitel, Entwurf im Canvas 20.12.2026, noch nicht programmiert): neuer Reiter neben Aufgaben und Einkauf
+  für wiederkehrende Listen zum Abhaken (Beispiel „Fahrt in die Heimat“: Packliste plus „Vor der Abfahrt“). Übersicht der Projekte
+  als Karten mit Fortschritt („8 von 29 eingepackt“), „Neues Projekt“ unten. Im Projekt nur Kästchen und Text: kein Datum, keine
+  Person, kein Stern. Sortiert nach Räumen, in denen man packt (Schlafzimmer, Kinderzimmer, Bad, Küche, Flur, Auto, Vor der Abfahrt),
+  fertiger Raum klappt zu („alles eingepackt“), unten „Alles wieder auf offen stellen“ für die nächste Fahrt.
+  Holger hat **A „Karten“** gewählt (jede Sache eine kleine weiße Karte, 44 px, 6 px Abstand), nicht B „ein Block pro Raum“.
+  „Einfach losreden“ im Projekt nimmt einzelne Sachen oder ein Thema („Was müssen wir für die Fahrt nach Hause einpacken?“);
+  bei einem Thema schlägt Claude eine Liste nach Räumen vor, im Fenster abwählbar, dann „n Sachen übernehmen“. Ist die Liste schon
+  voll, nur was fehlt. Berücksichtigt den Haushalt: 2 Erwachsene, Mädchen 2½, Baby (Annahme: 5 Monate, Holger schrieb
+  „5-jähriges Säugling“, noch nicht bestätigt), Auto, dazu Jahreszeit und Anlass. Vorschlag (nicht bestätigt): Haushalt einmal im Menü
+  unter „Unsere Familie“ eintragen. Kein Tusch bei jedem Haken, nur ein Hinweis, wenn alles eingepackt ist.
+  Entwürfe: `Projekte-Uebersicht`, `Projekte-A-Karten`, `Projekte-B-Bloecke`, `Projekte-Vorschlag`. Umsetzung erst nach „entwickeln und hochladen“.
 - Kurzbefehl fürs iPhone: Diktat über einer anderen App (z. B. Rezept) oder Text aus dem
   Teilen-Menü an WoopieTodo schicken. Braucht einen eigenen Eingang mit Geheimschlüssel.
 - Ansicht fürs Küchen-Tablet.

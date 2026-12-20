@@ -284,7 +284,15 @@ function taskEl(t) {
   art.append(row);
 
   if (isOpen && !isEditing) {
-    const details = h('div', { class: 'details' });
+    // Auf eine freie Stelle der offenen Karte tippen klappt sie wieder zu (nicht auf Knöpfe, Links, Audio).
+    const details = h('div', {
+      class: 'details',
+      onclick: (e) => {
+        if (cardAnim || e.target.closest('button, a, audio, video, details, summary, input, textarea, select, label')) return;
+        if (window.getSelection?.().toString()) return; // Text markiert, nicht zuklappen
+        collapseCard(t.id);
+      },
+    });
     if (t.note) details.append(h('p', { class: 'note' }, t.note));
     details.append(h('p', { class: 'by-line' }, `Eingetragen von ${t.createdBy} · ${fmtWhen(t.createdAt)}`));
     for (const att of t.attachments) details.append(attachmentBlock(att));
@@ -294,10 +302,16 @@ function taskEl(t) {
     }
     const actions = h('div', { class: 'actions' });
     if (!t.done) {
+      // Übernehmen oder Abgeben klappt die Karte gleich wieder zu, die Änderung steht sofort auf der Karte.
+      const assign = (who, message) => {
+        if (cardAnim) return;
+        t.assignee = who;
+        collapseCard(t.id, () => patch(t.id, { assignee: who }, message)); // erst nach dem Zuklappen neu laden
+      };
       if (t.assignee === state.me) {
-        actions.append(h('button', { class: 'text-btn accent', type: 'button', onclick: () => patch(t.id, { assignee: null }) }, 'Abgeben'));
+        actions.append(h('button', { class: 'text-btn accent', type: 'button', onclick: () => assign(null) }, 'Abgeben'));
       } else {
-        actions.append(h('button', { class: 'text-btn accent', type: 'button', onclick: () => patch(t.id, { assignee: state.me }, 'Ist jetzt bei dir.') }, t.assignee ? 'Übernehmen' : 'Ich übernehme das'));
+        actions.append(h('button', { class: 'text-btn accent', type: 'button', onclick: () => assign(state.me, 'Ist jetzt bei dir.') }, t.assignee ? 'Übernehmen' : 'Ich übernehme das'));
       }
     }
     actions.append(h('button', { class: 'text-btn', type: 'button', onclick: () => startEdit(t) }, 'Ändern'));
@@ -324,9 +338,14 @@ function growIn(el) {
     { height: `${el.offsetHeight}px`, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 },
   ], { duration: 170, easing: 'cubic-bezier(.2, .8, .2, 1)' }).onfinish = () => { el.style.overflow = ''; };
 }
-function collapseCard(id) {
+function collapseCard(id, after) {
   const el = liveCard(id)?.querySelector('.details');
-  const done = () => { cardAnim = false; openIds.delete(id); render(true); };
+  let finished = false;
+  const done = () => {
+    if (finished) return;
+    finished = true; cardAnim = false; openIds.delete(id); render(true);
+    after?.();
+  };
   if (!el || !el.animate || reduceMotion()) { done(); return; }
   cardAnim = true;
   const cs = getComputedStyle(el);

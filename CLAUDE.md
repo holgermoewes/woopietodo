@@ -190,6 +190,10 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
 - Karte auf- und zuklappen (seit 0.7.2): ganz kurz weich (170 ms auf, 130 ms zu), `growIn()`/`collapseCard()` in
   `public/app.js` mit der Web-Animations-API. Während des Zuklappens zeichnet die App nicht neu (`cardAnim` in `isBusy`).
   Bei „Bewegung reduzieren“ ohne Animation.
+  Seit 0.8.1 (Holger): Zuklappen auch durch Tippen auf eine freie Stelle der offenen Karte (nicht auf Knöpfe, Links, Audio,
+  „Mail lesen“; nicht, wenn Text markiert ist). „Ich übernehme das“, „Übernehmen“ und „Abgeben“ klappen die Karte selbst zu,
+  der Name steht sofort auf der Karte, gespeichert wird nach dem Zuklappen (`collapseCard(id, after)`). Abgeben hatte Holger
+  nicht ausdrücklich genannt, verhält sich aber gleich.
 - App-Symbol (seit 0.4.14, Vorschlag B „Petrol zart“ im Canvas): Hintergrund-Verlauf Petrol zart, weißes
   abgerundetes Quadrat mit rotem Häkchen `#C75A2E`. Dateien `public/icon.svg` (mit runden Ecken, für den Browser-Tab),
   `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` (eckig, ohne Transparenz).

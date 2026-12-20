@@ -810,7 +810,7 @@ body::before {
 
 /* Fenster: Unterlage, Zuletzt eingesprochen */
 .sheet { display: none !important; }
-body.show-import .import-panel, body.show-captures .captures, body.show-ask .ask-panel {
+body.show-import .import-panel, body.show-captures .captures, body.show-ask .ask-panel, body.show-sugg .sugg-panel {
   display: flex !important; position: fixed; z-index: 70; overflow-y: auto; box-shadow: 0 20px 50px rgba(44, 52, 64, 0.25);
 }
 .sheet-title { font-family: var(--display); font-weight: 400; font-size: 21px; }
@@ -824,7 +824,7 @@ body.show-import .import-panel, body.show-captures .captures, body.show-ask .ask
 
 @media (max-width: 899px) {
   .composer { background: var(--bg-end); border-top: 0; }
-  body.show-import .import-panel, body.show-captures .captures, body.show-ask .ask-panel {
+  body.show-import .import-panel, body.show-captures .captures, body.show-ask .ask-panel, body.show-sugg .sugg-panel {
     left: 0; right: 0; bottom: 0; border-radius: 24px 24px 0 0; max-height: 88vh;
     padding: 18px 18px max(24px, env(safe-area-inset-bottom));
   }
@@ -844,14 +844,14 @@ body.show-import .import-panel, body.show-captures .captures, body.show-ask .ask
   .sub-btn svg { width: 19px; height: 19px; }
   .sub-btn .lbl { display: inline; }
   .side { display: flex; flex-direction: column; gap: 14px; }
-  body.show-import .import-panel, body.show-captures .captures, body.show-ask .ask-panel {
+  body.show-import .import-panel, body.show-captures .captures, body.show-ask .ask-panel, body.show-sugg .sugg-panel {
     top: 24px; right: 24px; width: 420px; max-height: calc(100vh - 48px); border-radius: 22px;
   }
 }
 
 .sorted-title, .item-dialog h3, .captures .cap-title, .edit-head h3 { font-weight: 400; }
 /* Die Seitenleiste darf das Fenster nicht unter den Abdunkler drücken */
-body.show-import .side, body.show-captures .side, body.show-ask .side { position: static; }
+body.show-import .side, body.show-captures .side, body.show-ask .side, body.show-sugg .side { position: static; }
 
 /* Nie seitlich scrollen (clip statt hidden, damit die Reiter oben kleben bleiben) */
 html, body { overflow-x: clip; }
@@ -898,38 +898,38 @@ body::before { transform: translateZ(0); will-change: transform; }
 }
 .backdrop.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .2s ease, visibility 0s; }
 
-.import-panel.sheet, .captures.sheet, .ask-panel.sheet {
+.import-panel.sheet, .captures.sheet, .ask-panel.sheet, .sugg-panel.sheet {
   display: flex !important; position: fixed; z-index: 70; overflow-y: auto;
   box-shadow: 0 20px 50px rgba(44, 52, 64, 0.25);
   visibility: hidden; will-change: transform;
 }
 .captures.sheet[hidden] { display: none !important; }
 @media (max-width: 899px) {
-  .import-panel.sheet, .captures.sheet, .ask-panel.sheet {
+  .import-panel.sheet, .captures.sheet, .ask-panel.sheet, .sugg-panel.sheet {
     left: 0; right: 0; bottom: 0; border-radius: 24px 24px 0 0; max-height: 88vh;
     padding: 18px 18px max(24px, env(safe-area-inset-bottom));
     transform: translate3d(0, 105%, 0);
     transition: transform .19s cubic-bezier(.4, 0, 1, 1), visibility 0s linear .19s;
   }
-  body.show-import .import-panel.sheet, body.show-captures .captures.sheet, body.show-ask .ask-panel.sheet {
+  body.show-import .import-panel.sheet, body.show-captures .captures.sheet, body.show-ask .ask-panel.sheet, body.show-sugg .sugg-panel.sheet {
     visibility: visible; transform: translate3d(0, 0, 0);
     transition: transform .22s cubic-bezier(.2, .8, .2, 1), visibility 0s;
   }
 }
 @media (min-width: 900px) {
-  .import-panel.sheet, .captures.sheet, .ask-panel.sheet {
+  .import-panel.sheet, .captures.sheet, .ask-panel.sheet, .sugg-panel.sheet {
     top: 24px; right: 24px; width: 420px; max-height: calc(100vh - 48px); border-radius: 22px;
     opacity: 0; transform: translate3d(0, 12px, 0) scale(.98);
     transition: opacity .16s ease-in, transform .16s ease-in, visibility 0s linear .16s;
   }
-  body.show-import .import-panel.sheet, body.show-captures .captures.sheet, body.show-ask .ask-panel.sheet {
+  body.show-import .import-panel.sheet, body.show-captures .captures.sheet, body.show-ask .ask-panel.sheet, body.show-sugg .sugg-panel.sheet {
     visibility: visible; opacity: 1; transform: none;
     transition: opacity .18s ease-out, transform .18s ease-out, visibility 0s;
   }
   .side { position: static; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .backdrop, .backdrop.on, .import-panel.sheet, .captures.sheet, .ask-panel.sheet { transition: none !important; }
+  .backdrop, .backdrop.on, .import-panel.sheet, .captures.sheet, .ask-panel.sheet, .sugg-panel.sheet { transition: none !important; }
 }
 
 /* Der Streifen mit Uhrzeit und Dynamic Island: Safari färbt ihn nach dem, was ganz oben liegt,
@@ -1046,4 +1046,91 @@ body.sky .side-info { border-top-color: var(--sky-line, var(--line)); }
     -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
   }
   body.sky .composer.sky-glass { background-color: color-mix(in srgb, var(--sky-bottom, #CCDADD) 45%, transparent); }
+}
+
+/* ---------- Projekte: Listen zum Abhaken (Entwurf A „Karten“) ---------- */
+.proj { display: flex; flex-direction: column; gap: 8px; }
+.proj-card {
+  width: 100%; border: 0; border-radius: var(--radius); background: #FFF; text-align: left; cursor: pointer;
+  box-shadow: 0 1px 2px rgba(44, 52, 64, .06), 0 2px 8px rgba(44, 52, 64, .04);
+  padding: 13px 8px 13px 16px; display: flex; align-items: center; gap: 10px; color: var(--ink);
+}
+.proj-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.proj-card-title { font-size: 16px; font-weight: 600; line-height: 21px; overflow-wrap: anywhere; }
+.proj-card-sub { font-size: 13px; color: var(--muted); }
+.proj-bar { height: 4px; border-radius: 2px; background: #EFEAE0; overflow: hidden; }
+.proj-bar span { display: block; height: 100%; background: var(--olive, #6E7A3F); border-radius: 2px; transition: width .3s ease; }
+.proj-card .chev { color: #9AA0A6; flex: none; display: inline-flex; }
+.proj-card .chev svg { width: 20px; height: 20px; }
+.proj-new { margin-top: 6px; }
+.proj-new .btn { width: 100%; height: 56px; border-radius: 18px; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.proj-new .btn svg { width: 20px; height: 20px; }
+.proj-hint { margin: 6px 8px 0; font-size: 13px; line-height: 19px; color: var(--muted); }
+.proj-head { display: flex; align-items: center; gap: 2px; margin: -2px 0 0 -6px; }
+.proj-head .icon-btn { width: 44px; height: 44px; flex: none; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; color: var(--ink); }
+.proj-head .icon-btn svg { width: 22px; height: 22px; }
+.proj-back svg { transform: rotate(180deg); }
+.proj-title { flex: 1; min-width: 0; margin: 0; font-family: var(--display); font-weight: 400; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+.proj-progress { padding: 0 8px 2px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.proj-progress .proj-bar { height: 5px; background: rgba(44, 52, 64, .08); }
+.room { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.room-head { min-height: 38px; border: 0; background: transparent; padding: 0 8px; display: flex; align-items: center; gap: 8px; text-align: left; color: var(--ink); cursor: pointer; }
+.room-title { flex: 1; font-family: var(--display); font-weight: 400; font-size: 16px; }
+.room-count { font-size: 13px; font-weight: 700; color: var(--muted); }
+.room-done { font-size: 13px; font-weight: 800; color: #4E5A26; background: #E5E8D5; border-radius: 999px; padding: 3px 9px 3px 7px; display: inline-flex; align-items: center; gap: 4px; }
+.room-done svg { width: 14px; height: 14px; }
+.room-head .chev { display: inline-flex; color: #9AA0A6; transform: rotate(90deg); transition: transform .15s ease; }
+.room-head .chev svg { width: 16px; height: 16px; }
+.room-head[aria-expanded="false"] .chev { transform: none; }
+.room-list { display: flex; flex-direction: column; gap: 6px; }
+.pitem {
+  width: 100%; min-height: 44px; border: 0; border-radius: 12px; background: #FFF; color: var(--ink); cursor: pointer;
+  box-shadow: 0 1px 2px rgba(44, 52, 64, .06), 0 2px 8px rgba(44, 52, 64, .04);
+  padding: 0 12px; display: flex; align-items: center; gap: 12px; text-align: left; font: inherit;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.pbox {
+  width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 6px; border: 2px solid #C9C2B6;
+  display: flex; align-items: center; justify-content: center; color: #FFF; transition: background .12s, border-color .12s;
+}
+.pbox svg { width: 12px; height: 12px; }
+.pitem-t { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; line-height: 20px; padding: 11px 0; overflow-wrap: anywhere; }
+.pitem.done .pbox { background: #6E7A3F; border-color: #6E7A3F; animation: pop .2s ease-out; }
+.pitem.done .pitem-t { text-decoration: line-through; color: #8C9198; }
+.pitem.flash { animation: pglow 1.6s ease-out; }
+@keyframes pglow { 0% { box-shadow: 0 0 0 3px rgba(199, 90, 46, .35); } 100% { box-shadow: 0 1px 2px rgba(44, 52, 64, .06), 0 2px 8px rgba(44, 52, 64, .04); } }
+.proj-reset { align-self: flex-start; min-height: 44px; border: 0; background: #FFF; border-radius: 14px; box-shadow: 0 1px 2px rgba(44,52,64,.08); padding: 0 16px; margin-top: 4px; font: inherit; font-size: 15px; font-weight: 800; color: var(--fire); cursor: pointer; }
+.proj-empty { background: #FFF; border-radius: var(--radius); padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.proj-empty b { font-family: var(--display); font-weight: 400; font-size: 17px; }
+.proj-empty span { font-size: 15px; line-height: 21px; color: var(--ink-2, #4A525D); }
+/* In der Projekt-Übersicht gibt es nichts einzusprechen: dort steht „Neues Projekt“ */
+body.proj-list .composer-panel { display: none; }
+@media (max-width: 899px) {
+  body.proj-list .proj-new { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0; padding: 10px 12px max(14px, env(safe-area-inset-bottom)); background: var(--bg-end); }
+  body.sky.proj-list .proj-new { background: transparent; }
+}
+.item-dialog textarea { min-height: 96px; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; resize: vertical; }
+/* Vorschlag aus einem Thema */
+.sugg-panel { flex-direction: column; gap: 10px; background: #FFF; }
+.sugg-panel.sheet { overflow: hidden !important; }
+.sugg-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0 -4px; padding: 0 4px; }
+.sugg-lead { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-2, #4A525D); }
+.sugg-ctx-label { margin: 6px 0 0; font-size: 12px; font-weight: 800; color: var(--muted); }
+.sugg-ctx { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.sugg-ctx span { min-height: 28px; padding: 0 10px; border-radius: 999px; background: #F3EFE3; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; }
+.sugg-room { margin-top: 10px; font-family: var(--display); font-weight: 400; font-size: 15px; }
+.sugg-item { width: 100%; min-height: 40px; border: 0; background: transparent; padding: 0; display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.sugg-item .pbox { background: #6E7A3F; border-color: #6E7A3F; }
+.sugg-item[aria-pressed="false"] .pbox { background: #FFF; border-color: #C9C2B6; }
+.sugg-item[aria-pressed="false"] .pitem-t { color: #8C9198; }
+.sugg-item .pitem-t { padding: 9px 0; }
+.sugg-foot { display: flex; gap: 8px; padding-top: 10px; border-top: 1px solid #EFEAE0; }
+.sugg-foot #sugg-apply { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .pitem.done .pbox, .pitem.flash { animation: none; } .proj-bar span, .room-head .chev { transition: none; } }
+@media (max-width: 899px) {
+  body.sky.proj-list .proj-new { transition: background-color .25s, -webkit-backdrop-filter .25s, backdrop-filter .25s; }
+  body.sky.proj-list .proj-new.sky-glass {
+    background-color: color-mix(in srgb, var(--sky-bottom, #CCDADD) 45%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+  }
 }

@@ -118,6 +118,23 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   an Claude (Tool `antwort_geben`: `antwort`, `quellen`, `aufgabe`). Angezeigt werden Antwort, „Woher ich das weiß“
   mit Zitat, Person und Datum, und auf Wunsch ein Knopf „Aufgabe: …“. Ohne Claude einfache Wortsuche.
   Fragen per Sprache: `POST /api/transcribe` wandelt nur um, trägt nichts ein; das Mikrofon wird sofort freigegeben.
+- Projekte (seit 0.8.0, `lib/projects.js`, Entwurf A „Karten“ im Canvas): dritter Reiter für Listen, die immer wiederkommen
+  (Beispiel „Fahrt in die Heimat“). Erst eine Übersicht als Karten mit Fortschritt („4 von 14 erledigt“), unten „Neues Projekt“;
+  antippen öffnet das Projekt, Pfeil links oder nochmal auf den Reiter tippen geht zurück. Gespeichert in `db.projects`
+  (Einträge `{id,title,room,done,…}`), die App merkt sich das offene Projekt je Gerät (`wt-proj`).
+  Im Projekt nur Kästchen und Text: kein Datum, keine Person, kein Stern, kein Tusch. Einträge stehen nach Räumen
+  (`ROOMS`: Schlafzimmer, Kinderzimmer, Bad, Küche, Wohnzimmer, Arbeitszimmer, Flur, Keller, Auto, Vor der Abfahrt; eigene Gruppen
+  dazwischen, „Sonstiges“ und „Vor der Abfahrt“ zuletzt). Ein fertiger Raum klappt zu („alles erledigt“), antippen klappt auf.
+  Abhaken läuft über die Offline-Warteschlange (Aktion `pcheck`, `applyOpTo`). Lange drücken ändert Text oder Raum, oder löscht.
+  „Alles wieder auf offen stellen“ (`POST /api/projects/:id/reset`). „…“ oben rechts: umbenennen oder löschen.
+  Einfach losreden im offenen Projekt geht an `/api/projects/:id/input` bzw. `/audio`, nicht an den normalen Eingang.
+  Claude (`projectInput` in `lib/ai.js`, Tool `projekt_eintraege`) entscheidet „einzeln“ (sofort eintragen) oder „thema“
+  (Fenster „Vorschlag für …“ mit „Daran hat die App gedacht“, alles vorausgewählt, abwählbar, „n Sachen übernehmen“; nur, was fehlt).
+  Holger: Vorschläge allgemein halten, **keine erfundenen Mengen** („Wechselkleidung für …“, nicht „3×“), Kinder beim Namen nennen.
+  Ohne Claude: einzelne Sachen werden an Komma/„und“ zerlegt und per Stichwort einem Raum zugeordnet; ein Thema gibt eine Meldung.
+  Der Haushalt (wer dazugehört, Alter der Kinder, Auto) steht **nur in der App**: Menü „Unsere Familie“, `PUT /api/household`,
+  `db.settings.household`, gilt für beide. Das Repo ist öffentlich, deshalb keine Namen oder Alter der Kinder in Code, Commits
+  oder dieser Datei. Am besten mit Geburtsmonat eintragen, dann rechnet Claude das Alter selbst.
 - Einkaufsliste (`lib/shop.js`): 13 Abteilungen in Supermarkt-Reihenfolge, Stichwortlisten,
   gelernte Abteilungen, Mengen getrennt vom Produkt, Duplikate zusammengelegt.
 - Oberfläche: `public/app.js` ist Vanilla-JS. Helfer `h()` baut Elemente, `fill()` füllt sie
@@ -163,7 +180,9 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   Koralle lag zu nah am roten Frist-Text.
 - Tusch und Konfetti beim Erledigen bleiben.
 - Einkauf: eigener Reiter mit Kacheln (3 Spalten), Name oben links mit automatisch kleinerer Schrift, Menge unten.
-- Fenster (Unterlagen, Eingesprochenes, Frag die App) gleiten schnell von unten herein und wieder hinaus,
+- Projekte: jede Sache eine kleine weiße Karte (44 px, 6 px Abstand), Raum-Überschriften in Young Serif. Auf dem Himmel bekommen
+  „alles erledigt“ (grünes Feld wie Wookie) und „Alles wieder auf offen stellen“ (weißes Feld) einen eigenen Grund, sonst nachts unlesbar.
+- Fenster (Unterlagen, Eingesprochenes, Frag die App, Vorschlag im Projekt) gleiten schnell von unten herein und wieder hinaus,
   mit derselben oben durchsichtigen Abdunkelung. Neue Fenster in dieselben CSS-Regeln aufnehmen (`.sheet`, `body.show-…`).
   „Aufgabe ändern“ (Handy) gleitet seit 0.7.2 genauso herein und hinaus (Holger). Es hängt in der Karte, deshalb eigene Regeln:
   Klasse `.enter` (Animation `editin`) beim Öffnen, `.leave` beim Schließen; `endEdit()` zeichnet erst nach 190 ms neu,
@@ -205,18 +224,6 @@ Im Repo gibt es keine Tests. Bisher wurde so geprüft:
 
 ## Offene Ideen (nur auf Wunsch)
 
-- **Projekte** (Arbeitstitel, Entwurf im Canvas 20.12.2026, noch nicht programmiert): neuer Reiter neben Aufgaben und Einkauf
-  für wiederkehrende Listen zum Abhaken (Beispiel „Fahrt in die Heimat“: Packliste plus „Vor der Abfahrt“). Übersicht der Projekte
-  als Karten mit Fortschritt („8 von 29 eingepackt“), „Neues Projekt“ unten. Im Projekt nur Kästchen und Text: kein Datum, keine
-  Person, kein Stern. Sortiert nach Räumen, in denen man packt (Schlafzimmer, Kinderzimmer, Bad, Küche, Flur, Auto, Vor der Abfahrt),
-  fertiger Raum klappt zu („alles eingepackt“), unten „Alles wieder auf offen stellen“ für die nächste Fahrt.
-  Holger hat **A „Karten“** gewählt (jede Sache eine kleine weiße Karte, 44 px, 6 px Abstand), nicht B „ein Block pro Raum“.
-  „Einfach losreden“ im Projekt nimmt einzelne Sachen oder ein Thema („Was müssen wir für die Fahrt nach Hause einpacken?“);
-  bei einem Thema schlägt Claude eine Liste nach Räumen vor, im Fenster abwählbar, dann „n Sachen übernehmen“. Ist die Liste schon
-  voll, nur was fehlt. Berücksichtigt den Haushalt: 2 Erwachsene, Mädchen 2½, Baby (Annahme: 5 Monate, Holger schrieb
-  „5-jähriges Säugling“, noch nicht bestätigt), Auto, dazu Jahreszeit und Anlass. Vorschlag (nicht bestätigt): Haushalt einmal im Menü
-  unter „Unsere Familie“ eintragen. Kein Tusch bei jedem Haken, nur ein Hinweis, wenn alles eingepackt ist.
-  Entwürfe: `Projekte-Uebersicht`, `Projekte-A-Karten`, `Projekte-B-Bloecke`, `Projekte-Vorschlag`. Umsetzung erst nach „entwickeln und hochladen“.
 - Kurzbefehl fürs iPhone: Diktat über einer anderen App (z. B. Rezept) oder Text aus dem
   Teilen-Menü an WoopieTodo schicken. Braucht einen eigenen Eingang mit Geheimschlüssel.
 - Ansicht fürs Küchen-Tablet.

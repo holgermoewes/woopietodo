@@ -489,7 +489,7 @@ function greeting() {
 }
 
 function isBusy() {
-  return Boolean(edit) || cardAnim || celebrating.size > 0 || yay.size > 0 || pressing || $('#item-dialog').open || $('#imp-dialog').open
+  return Boolean(edit) || cardAnim || celebrating.size > 0 || yay.size > 0 || pressing || $('#item-dialog').open || $('#imp-dialog').open || $('#pitem-dialog').open || $('#proj-dialog').open
     || ['type-text'].includes(document.activeElement?.id) || document.activeElement?.tagName === 'SELECT';
 }
 
@@ -554,6 +554,7 @@ function render(force = false) {
   renderCaptures();
   renderTabs();
   if (tab === 'shop') renderShop();
+  if (tab === 'proj') renderProjects();
 }
 
 function renderMail() {
@@ -718,7 +719,7 @@ async function refresh(force = false, silent = false) {
   await flushQueue();
   try {
     const fresh = await api('/api/state');
-    for (const op of queue) applyOp(fresh.shop, op); // noch nicht Abgeschicktes obendrauf
+    for (const op of queue) applyOpTo(fresh, op); // noch nicht Abgeschicktes obendrauf
     state = fresh;
     if (!queue.length) setOffline(false);
     cacheState();
@@ -736,7 +737,7 @@ async function refresh(force = false, silent = false) {
     }
   }
   const busy = state?.captures.some((c) => c.status === 'processing') || (state?.mail.enabled && !state?.mail.ready && !state?.mail.error);
-  const shopping = tab === 'shop' && document.visibilityState === 'visible';
+  const shopping = (tab === 'shop' || tab === 'proj') && document.visibilityState === 'visible';
   pollTimer = setTimeout(() => refresh(), busy ? 2000 : offline ? 8000 : shopping ? 5000 : 15000);
 }
 
@@ -746,7 +747,7 @@ const store = {
   get(key, fallback = null) { try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* voll oder gesperrt */ } },
 };
-let tab = store.get('wt-tab', 'todo') === 'shop' ? 'shop' : 'todo';
+let tab = ['shop', 'proj'].includes(store.get('wt-tab', 'todo')) ? store.get('wt-tab', 'todo') : 'todo';
 let offline = false;
 let pressing = false;
 const yay = new Set();
@@ -780,6 +781,12 @@ function setOffline(on) {
 
 // Jede Änderung wird sofort angezeigt und in eine Warteschlange gelegt.
 // Ohne Netz bleibt sie dort, bis das Handy wieder Verbindung hat.
+function applyOpTo(st, op) {
+  if (op.type !== 'pcheck') { applyOp(st?.shop, op); return; }
+  const it = (st?.projects || []).find((p) => p.id === op.pid)?.items.find((x) => x.id === op.id);
+  if (it) Object.assign(it, { done: op.done, doneAt: op.done ? op.at : null });
+}
+
 function applyOp(shop, op) {
   if (!shop) return;
   const all = () => [...shop.items, ...shop.got];
@@ -809,6 +816,7 @@ function applyOp(shop, op) {
 function opRequest(op) {
   const base = `/api/shop/items/${op.id}`;
   switch (op.type) {
+    case 'pcheck': return [`/api/projects/${op.pid}/items/${op.id}`, { method: 'PATCH', json: { done: op.done } }];
     case 'check': return [`${base}/check`, { method: 'POST' }];
     case 'undo': return [`${base}/undo`, { method: 'POST' }];
     case 'add': return ['/api/shop/items', { method: 'POST', json: { items: op.items } }];
@@ -841,7 +849,7 @@ function flushQueue() {
 
 function shopDo(op) {
   op.at = nowIso();
-  applyOp(state.shop, op);
+  applyOpTo(state, op);
   queue.push(op);
   store.set('wt-queue', queue);
   cacheState();
@@ -1020,11 +1028,13 @@ function setTab(next, initial = false) {
   store.set('wt-tab', tab);
   $('#tab-todo').setAttribute('aria-pressed', String(tab === 'todo'));
   $('#tab-shop').setAttribute('aria-pressed', String(tab === 'shop'));
+  $('#tab-proj').setAttribute('aria-pressed', String(tab === 'proj'));
   $('#view-todo').hidden = tab !== 'todo';
   $('#view-shop').hidden = tab !== 'shop';
-  $('#type-text').placeholder = tab === 'shop'
-    ? 'z. B. 600 g Hühnchen, 2 Paprika, Milch, Oma anrufen'
-    : 'z. B. Brot bestellen, Oma anrufen bis Freitag';
+  $('#view-proj').hidden = tab !== 'proj';
+  if (tab !== 'proj') document.body.classList.remove('proj-list');
+  else document.body.classList.toggle('proj-list', !projId);
+  setTypePlaceholder();
   if (!initial) {
     applyKitchen();
     if (state) render(true);
@@ -1034,6 +1044,15 @@ function setTab(next, initial = false) {
 if (document.fonts?.ready) document.fonts.ready.then(() => { if (tab === 'shop') fitNames($('#shop-grid')); });
 $('#tab-todo').addEventListener('click', () => setTab('todo'));
 $('#tab-shop').addEventListener('click', () => setTab('shop'));
+$('#tab-proj').addEventListener('click', () => {
+  if (tab === 'proj' && projId) { openProject(null); return; } // nochmal tippen: zurück zur Übersicht
+  setTab('proj');
+});
+function setTypePlaceholder() {
+  $('#type-text').placeholder = tab === 'shop' ? 'z. B. 600 g Hühnchen, 2 Paprika, Milch, Oma anrufen'
+    : tab === 'proj' ? 'z. B. Ladekabel, Kuscheltier, oder: Was müssen wir einpacken?'
+      : 'z. B. Brot bestellen, Oma anrufen bis Freitag';
+}
 $('#got-clear').addEventListener('click', () => {
   const n = state.shop.got.length;
   shopDo({ type: 'clear' });
@@ -1351,6 +1370,8 @@ function onRecordingStopped() {
 }
 
 async function sendRecording() {
+  const proj = currentProject();
+  if (proj) { sendProjectAudio(proj); return; }
   setMode('sending');
   for (let i = 0; i < 3; i++) {
     try {
@@ -1403,6 +1424,13 @@ $('#type-form').addEventListener('submit', async (e) => {
   const field = $('#type-text');
   const text = field.value.trim();
   if (!text) return;
+  const proj = currentProject();
+  if (proj) {
+    field.blur();
+    if (await sendProjectText(proj, text)) field.value = '';
+    else setMode('type');
+    return;
+  }
   try {
     const r = await api('/api/capture/text', { method: 'POST', json: { text } });
     if (r?.id) mineSent.add(r.id);
@@ -1533,13 +1561,13 @@ function setBackdrop(on) {
 const backdropOn = () => $('#backdrop').classList.contains('on');
 function openSheet(which) {
   closeMenu();
-  document.body.classList.remove('show-import', 'show-captures', 'show-ask');
+  document.body.classList.remove('show-import', 'show-captures', 'show-ask', 'show-sugg');
   document.body.classList.add(`show-${which}`);
   setBackdrop(true);
 }
 function closeSheets() {
   if (document.body.classList.contains('show-ask')) stopAskRecording(true);
-  document.body.classList.remove('show-import', 'show-captures', 'show-ask');
+  document.body.classList.remove('show-import', 'show-captures', 'show-ask', 'show-sugg');
   if (!edit) setBackdrop(false);
 }
 const openImport = () => openSheet('import');
@@ -1824,6 +1852,333 @@ const loadedOn = fmtIso.format(new Date());
 setInterval(() => {
   if (kitchenOn() && fmtIso.format(new Date()) !== loadedOn && !rec.recorder && !pendingUpload && !isBusy()) location.reload();
 }, 10 * 60 * 1000);
+
+// ---------- Projekte: Listen zum Abhaken ----------
+// Übersicht aller Projekte, im Projekt nur Kästchen und Text, nach Räumen sortiert.
+// „Einfach losreden“ nimmt hier einzelne Sachen oder ein Thema; zu einem Thema kommt ein Vorschlag.
+
+const ROOMS = ['Schlafzimmer', 'Kinderzimmer', 'Bad', 'Küche', 'Wohnzimmer', 'Arbeitszimmer', 'Flur', 'Keller', 'Auto', 'Vor der Abfahrt'];
+const ROOMS_LAST = ['Sonstiges', 'Vor der Abfahrt'];
+let projId = store.get('wt-proj', null);
+const roomOpen = new Map(); // `${projektId}|${raum}` → auf/zu (sonst: zu, wenn alles erledigt)
+const projFlash = new Set();
+let sugg = null; // { pid, title, considered, suggestions, off:Set }
+
+const currentProject = () => (tab === 'proj' && projId ? (state?.projects || []).find((p) => p.id === projId) || null : null);
+
+function roomsOf(items) {
+  const seenRooms = [];
+  for (const it of items) if (!seenRooms.includes(it.room)) seenRooms.push(it.room);
+  const rank = (r) => (ROOMS_LAST.includes(r) ? 1000 + ROOMS_LAST.indexOf(r) : ROOMS.includes(r) ? ROOMS.indexOf(r) : 100 + seenRooms.indexOf(r));
+  return seenRooms.sort((a, b) => rank(a) - rank(b));
+}
+
+function openProject(id) {
+  projId = id;
+  store.set('wt-proj', projId);
+  window.scrollTo(0, 0);
+  renderProjects();
+}
+
+function renderProjects() {
+  if (!state) return;
+  const p = currentProject();
+  if (projId && !p && state.projects) { projId = null; store.set('wt-proj', null); }
+  document.body.classList.toggle('proj-list', tab === 'proj' && !p);
+  $('#proj-count').textContent = (state.projects || []).length || '';
+  if (p) renderProjectDetail(p);
+  else renderProjectList();
+}
+
+function renderProjectList() {
+  const list = (state.projects || []).slice().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const cards = list.map((p) => {
+    const total = p.items.length;
+    const done = p.items.filter((i) => i.done).length;
+    const sub = !total ? 'noch leer' : done === total ? `alles erledigt · ${total} ${total === 1 ? 'Sache' : 'Sachen'}` : done ? `${done} von ${total} erledigt` : `${total} ${total === 1 ? 'Sache' : 'Sachen'}`;
+    return h('button', { class: 'proj-card', type: 'button', onclick: () => openProject(p.id) },
+      h('span', { class: 'proj-card-main' },
+        h('span', { class: 'proj-card-title' }, p.title),
+        h('span', { class: 'proj-card-sub' }, sub),
+        h('span', { class: 'proj-bar', 'aria-hidden': 'true' }, h('span', { style: `width:${total ? Math.round(100 * done / total) : 0}%` }))),
+      svg(ICON.chevron, 'chev'));
+  });
+  fill($('#proj-body'),
+    cards.length ? h('div', { class: 'group' }, cards)
+      : h('div', { class: 'proj-empty' }, h('b', null, 'Noch keine Projekte'),
+        h('span', null, 'Für Listen, die immer wiederkommen: Packliste für die Fahrt nach Hause, Kita-Tasche, Urlaub.')),
+    cards.length ? h('p', { class: 'proj-hint' }, 'Listen, die immer wiederkommen. Danach einfach alles wieder auf offen stellen.') : null,
+    h('div', { class: 'proj-new' }, h('button', { class: 'btn primary', type: 'button', onclick: () => openProjectDialog(null) },
+      h('span', { class: 'ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' }), 'Neues Projekt')));
+}
+
+function renderProjectDetail(p) {
+  const total = p.items.length;
+  const done = p.items.filter((i) => i.done).length;
+  const head = h('div', { class: 'proj-head' },
+    h('button', { class: 'icon-btn proj-back', type: 'button', 'aria-label': 'Zurück zu allen Projekten', html: ICON.chevron, onclick: () => openProject(null) }),
+    h('h2', { class: 'proj-title' }, p.title),
+    h('button', { class: 'icon-btn proj-more', type: 'button', 'aria-label': 'Projekt umbenennen oder löschen', html: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>', onclick: () => openProjectDialog(p) }));
+  if (!total) {
+    fill($('#proj-body'), head, h('div', { class: 'proj-empty' }, h('b', null, 'Noch leer'),
+      h('span', null, 'Sag einzelne Sachen, oder einfach ein Thema: „Was müssen wir alles einpacken?“ Dann schlägt die App eine ganze Liste vor.')));
+    return;
+  }
+  const progress = h('div', { class: 'proj-progress' }, h('span', null, `${done} von ${total} erledigt`),
+    h('span', { class: 'proj-bar', 'aria-hidden': 'true' }, h('span', { style: `width:${Math.round(100 * done / total)}%` })));
+  const rooms = roomsOf(p.items).map((room) => {
+    const items = p.items.filter((i) => i.room === room);
+    const d = items.filter((i) => i.done).length;
+    const all = d === items.length;
+    const key = `${p.id}|${room}`;
+    const open = roomOpen.has(key) ? roomOpen.get(key) : !all;
+    const list = open ? h('div', { class: 'room-list' }, items.map((it) => pitemEl(p, it))) : null;
+    return h('section', { class: 'room', 'aria-label': room },
+      h('button', {
+        class: 'room-head', type: 'button', 'aria-expanded': String(open),
+        onclick: () => {
+          roomOpen.set(key, !open);
+          renderProjects();
+          if (!open) growIn([...document.querySelectorAll('.room')].find((s) => s.getAttribute('aria-label') === room)?.querySelector('.room-list'));
+        },
+      },
+      h('span', { class: 'room-title' }, room),
+      all ? h('span', { class: 'room-done' }, svg(ICON.check), 'alles erledigt') : h('span', { class: 'room-count' }, `${d} von ${items.length}`),
+      svg(ICON.chevron, 'chev')),
+      list);
+  });
+  fill($('#proj-body'), head, progress, rooms,
+    h('p', { class: 'proj-hint' }, 'Einfach losreden geht hier auch mit einem Thema, zum Beispiel „Haben wir noch was vergessen?“ Lange drücken ändert einen Eintrag.'),
+    done ? h('button', { class: 'proj-reset', type: 'button', onclick: () => resetProject(p) }, 'Alles wieder auf offen stellen') : null);
+}
+
+function pitemEl(p, it) {
+  const el = h('button', {
+    class: `pitem${it.done ? ' done' : ''}${projFlash.has(it.id) ? ' flash' : ''}`, type: 'button', 'aria-pressed': String(it.done),
+    'aria-label': `${it.title}${it.done ? ', erledigt' : ''}. Antippen zum Abhaken, lange drücken zum Ändern.`,
+  }, h('span', { class: 'pbox', html: CHECK_SVG }), h('span', { class: 'pitem-t' }, it.title));
+  pressable(el, () => toggleProjectItem(p, it), () => openPitemDialog(p, it));
+  return el;
+}
+
+function toggleProjectItem(p, it) {
+  const done = !it.done;
+  shopDo({ type: 'pcheck', pid: p.id, id: it.id, done });
+  renderProjects();
+  if (done && p.items.every((i) => i.done)) toast('Alles erledigt. Gute Fahrt!');
+}
+
+async function resetProject(p) {
+  for (const it of p.items) it.done = false;
+  for (const key of [...roomOpen.keys()]) if (key.startsWith(`${p.id}|`)) roomOpen.delete(key);
+  renderProjects();
+  try {
+    await api(`/api/projects/${p.id}/reset`, { method: 'POST' });
+    toast('Alles wieder offen. Bereit fürs nächste Mal.');
+  } catch (err) { toast(err.network ? 'Gerade keine Verbindung. Bitte gleich nochmal.' : err.message); }
+  refresh(true, true).then(renderProjects);
+}
+
+function flashNew(ids) {
+  for (const id of ids) projFlash.add(id);
+  setTimeout(() => { for (const id of ids) projFlash.delete(id); }, 1700);
+}
+
+// Antwort auf Gesprochenes oder Getipptes im Projekt
+function handleProjectReply(p, r) {
+  if (r.kind === 'suggest') {
+    if (!r.suggestions.length) { toast('Es fehlt nichts mehr. Alles steht schon auf der Liste.'); return; }
+    sugg = { pid: p.id, title: p.title, considered: r.considered || [], suggestions: r.suggestions, off: new Set(), had: p.items.length };
+    renderSugg();
+    openSheet('sugg');
+    return;
+  }
+  const n = r.added?.length || 0;
+  if (!n) { toast('Steht schon alles auf der Liste.'); return; }
+  flashNew(r.added.map((a) => a.id));
+  toast(n === 1 ? `„${r.added[0].title}“ eingetragen.` : `${n} Sachen eingetragen.`);
+  refresh(true, true).then(renderProjects);
+}
+
+async function sendProjectText(p, text) {
+  setMode('sending');
+  try {
+    const r = await api(`/api/projects/${p.id}/input`, { method: 'POST', json: { text }, timeout: 120000 });
+    setMode('idle');
+    handleProjectReply(p, r);
+    return true;
+  } catch (err) {
+    setMode('idle');
+    toast(err.network ? 'Gerade keine Verbindung. Bitte gleich nochmal.' : err.message);
+    return false;
+  }
+}
+
+async function sendProjectAudio(p) {
+  setMode('sending');
+  try {
+    const r = await api(`/api/projects/${p.id}/audio`, {
+      method: 'POST', body: pendingUpload.blob, timeout: 180000,
+      headers: { 'content-type': pendingUpload.blob.type.split(';')[0] || 'audio/webm' },
+    });
+    pendingUpload = null;
+    setMode('idle');
+    handleProjectReply(p, r);
+  } catch (err) {
+    setMode('idle');
+    if (err.network) {
+      $('#rec-start').replaceChildren(svg(ICON.mic), 'Erneut senden');
+      toast('Senden hat nicht geklappt. Die Aufnahme ist noch da.');
+    } else {
+      pendingUpload = null;
+      toast(err.message);
+    }
+  }
+}
+
+function renderSugg() {
+  if (!sugg) return;
+  const picked = sugg.suggestions.filter((s) => !sugg.off.has(s.title)).length;
+  $('#h-sugg').textContent = `Vorschlag für „${sugg.title}“`;
+  const lead = sugg.had
+    ? `${sugg.suggestions.length} ${sugg.suggestions.length === 1 ? 'Sache fehlt' : 'Sachen fehlen'} noch. Abwählen, was ihr nicht braucht.`
+    : `${sugg.suggestions.length} Sachen, nach Räumen sortiert. Abwählen, was ihr nicht braucht.`;
+  const rooms = roomsOf(sugg.suggestions.map((s) => ({ room: s.room || 'Sonstiges' })));
+  fill($('#sugg-body'),
+    h('p', { class: 'sugg-lead' }, lead),
+    sugg.considered.length ? [h('p', { class: 'sugg-ctx-label' }, 'Daran hat die App gedacht'),
+      h('div', { class: 'sugg-ctx' }, sugg.considered.map((c) => h('span', null, c)))] : null,
+    !state.household ? h('p', { class: 'sugg-lead' }, 'Tipp: Im Menü unter „Unsere Familie“ eintragen, wer dazugehört. Dann passen die Vorschläge besser.') : null,
+    rooms.flatMap((room) => [h('p', { class: 'sugg-room' }, room),
+      ...sugg.suggestions.filter((s) => (s.room || 'Sonstiges') === room).map((s) => h('button', {
+        class: 'sugg-item', type: 'button', 'aria-pressed': String(!sugg.off.has(s.title)),
+        onclick: () => { if (sugg.off.has(s.title)) sugg.off.delete(s.title); else sugg.off.add(s.title); renderSugg(); },
+      }, h('span', { class: 'pbox', html: CHECK_SVG }), h('span', { class: 'pitem-t' }, s.title)))]));
+  const btn = $('#sugg-apply');
+  btn.textContent = picked === 1 ? '1 Sache übernehmen' : `${picked} Sachen übernehmen`;
+  btn.disabled = !picked;
+}
+
+$('#close-sugg').innerHTML = ICON.close;
+$('#close-sugg').addEventListener('click', closeSheets);
+$('#sugg-cancel').addEventListener('click', closeSheets);
+$('#sugg-apply').addEventListener('click', async () => {
+  if (!sugg) return;
+  const items = sugg.suggestions.filter((s) => !sugg.off.has(s.title)).map((s) => ({ id: newUuid(), title: s.title, room: s.room }));
+  const pid = sugg.pid;
+  const btn = $('#sugg-apply');
+  btn.disabled = true;
+  try {
+    await api(`/api/projects/${pid}/items`, { method: 'POST', json: { items } });
+    flashNew(items.map((i) => i.id));
+    for (const key of [...roomOpen.keys()]) if (key.startsWith(`${pid}|`)) roomOpen.delete(key);
+    sugg = null;
+    closeSheets();
+    toast(items.length === 1 ? '1 Sache übernommen.' : `${items.length} Sachen übernommen, nach Räumen sortiert.`);
+    refresh(true, true).then(renderProjects);
+  } catch (err) {
+    btn.disabled = false;
+    toast(err.network ? 'Gerade keine Verbindung. Bitte gleich nochmal.' : err.message);
+  }
+});
+
+// Projekt anlegen, umbenennen, löschen
+let projDialogFor = null;
+function openProjectDialog(p) {
+  projDialogFor = p;
+  $('#proj-h').textContent = p ? 'Projekt' : 'Neues Projekt';
+  $('#proj-name').value = p ? p.title : '';
+  $('#proj-hint').hidden = Boolean(p);
+  const del = $('#proj-delete');
+  del.hidden = !p;
+  del.textContent = 'Löschen';
+  delete del.dataset.confirm;
+  $('#proj-dialog').showModal();
+  setTimeout(() => $('#proj-name').focus(), 50);
+}
+$('#proj-cancel').addEventListener('click', () => $('#proj-dialog').close());
+$('#proj-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const title = $('#proj-name').value.trim();
+  if (!title) return;
+  $('#proj-dialog').close();
+  try {
+    if (projDialogFor) {
+      await api(`/api/projects/${projDialogFor.id}`, { method: 'PATCH', json: { title } });
+    } else {
+      const p = await api('/api/projects', { method: 'POST', json: { title } });
+      projId = p.id;
+      store.set('wt-proj', projId);
+    }
+  } catch (err) { toast(err.network ? 'Gerade keine Verbindung. Bitte gleich nochmal.' : err.message); }
+  refresh(true, true).then(renderProjects);
+});
+$('#proj-delete').addEventListener('click', async () => {
+  const del = $('#proj-delete');
+  if (!del.dataset.confirm) { del.dataset.confirm = '1'; del.textContent = 'Wirklich löschen?'; return; }
+  const p = projDialogFor;
+  $('#proj-dialog').close();
+  try {
+    await api(`/api/projects/${p.id}`, { method: 'DELETE' });
+    projId = null;
+    store.set('wt-proj', null);
+    toast(`„${p.title}“ gelöscht.`);
+  } catch (err) { toast(err.network ? 'Gerade keine Verbindung. Bitte gleich nochmal.' : err.message); }
+  refresh(true, true).then(renderProjects);
+});
+
+// Eintrag ändern (lange drücken)
+let pitemFor = null;
+function openPitemDialog(p, it) {
+  pitemFor = { p, it };
+  $('#pitem-name').value = it.title;
+  const rooms = [...new Set([...roomsOf(p.items), ...ROOMS, 'Sonstiges'])];
+  $('#pitem-room').replaceChildren(...rooms.map((r) => h('option', { value: r, selected: r === it.room }, r)));
+  const del = $('#pitem-delete');
+  del.textContent = 'Löschen';
+  delete del.dataset.confirm;
+  $('#pitem-dialog').showModal();
+}
+$('#pitem-cancel').addEventListener('click', () => $('#pitem-dialog').close());
+$('#pitem-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const { p, it } = pitemFor;
+  const changes = { title: $('#pitem-name').value.trim(), room: $('#pitem-room').value };
+  $('#pitem-dialog').close();
+  if (!changes.title) return;
+  Object.assign(it, changes);
+  renderProjects();
+  try { await api(`/api/projects/${p.id}/items/${it.id}`, { method: 'PATCH', json: changes }); } catch (err) { toast(err.network ? 'Gerade keine Verbindung. Bitte gleich nochmal.' : err.message); }
+  refresh(true, true).then(renderProjects);
+});
+$('#pitem-delete').addEventListener('click', async () => {
+  const del = $('#pitem-delete');
+  if (!del.dataset.confirm) { del.dataset.confirm = '1'; del.textContent = 'Wirklich?'; return; }
+  const { p, it } = pitemFor;
+  $('#pitem-dialog').close();
+  p.items = p.items.filter((x) => x.id !== it.id);
+  renderProjects();
+  try { await api(`/api/projects/${p.id}/items/${it.id}`, { method: 'DELETE' }); } catch (err) { toast(err.network ? 'Gerade keine Verbindung. Bitte gleich nochmal.' : err.message); }
+  refresh(true, true).then(renderProjects);
+});
+
+// Unsere Familie (für bessere Vorschläge)
+$('#menu-house').addEventListener('click', () => {
+  closeMenu();
+  $('#house-text').value = state?.household || '';
+  $('#house-dialog').showModal();
+});
+$('#house-cancel').addEventListener('click', () => $('#house-dialog').close());
+$('#house-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = $('#house-text').value.trim();
+  $('#house-dialog').close();
+  try {
+    const r = await api('/api/household', { method: 'PUT', json: { text } });
+    if (state) state.household = r.household;
+    toast('Gespeichert. Die Vorschläge berücksichtigen das jetzt.');
+  } catch (err) { toast(err.network ? 'Gerade keine Verbindung. Bitte gleich nochmal.' : err.message); }
+});
 
 async function logout() {
   await api('/api/logout', { method: 'POST' }).catch(() => {});

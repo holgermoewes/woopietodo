@@ -110,7 +110,7 @@ footer{font-size:14px;color:var(--muted)}
 <div class="wrap">
 <h1>So hängt WoopieTodo zusammen</h1>
 <p class="lead">Die App ist ein kleines Programm auf einem Server in Frankfurt. Ihr redet, tippt oder leitet Mails weiter, und ein paar Helfer im Internet erledigen Teilaufgaben: zuhören, mitdenken, Mails annehmen, Einkaufsliste und Kalender abgleichen.</p>
-<p class="meta">Stand: Version 0.7.2 · 19. Dezember 2026 · Claude hält diese Seite bei jeder neuen Version aktuell.</p>
+<p class="meta">Stand: Version 0.8.0 · 20. Dezember 2026 · Claude hält diese Seite bei jeder neuen Version aktuell.</p>
 <nav class="scroll" aria-label="Abschnitte">
 <a href="#karte">Übersicht</a><a href="#ablaeufe">Was wann passiert</a><a href="#ausfall">Wenn etwas ausfällt</a><a href="#speicher">Wo was liegt</a><a href="#versionen">Zuletzt neu</a>
 </nav>
@@ -126,6 +126,7 @@ footer{font-size:14px;color:var(--muted)}
 <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2.5l2.2 11h10.6L20.5 7H7"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></symbol>
 <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 15h3"/></symbol>
 <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 20h1M17 20h1M20 14v3"/></symbol>
+<symbol id="i-bag" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/></symbol>
 <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/></symbol>
 <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></symbol>
 <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
@@ -166,7 +167,7 @@ footer{font-size:14px;color:var(--muted)}
 <div class="zone z-app">
 <div class="app">
 <div><h3>WoopieTodo</h3><p class="sub">Läuft rund um die Uhr bei Render in Frankfurt</p></div>
-<div class="does"><span>Aufgaben</span><span>Einkauf</span><span>Gemerktes</span><span>Unterlagen</span><span>Frag die App</span></div>
+<div class="does"><span>Aufgaben</span><span>Einkauf</span><span>Projekte</span><span>Gemerktes</span><span>Unterlagen</span><span>Frag die App</span></div>
 <div class="mem"><svg class="i" aria-hidden="true"><use href="#i-db"/></svg><p><b>Gedächtnis:</b> eine Datei mit allen Aufgaben, Einkäufen und Gemerktem, daneben ein Ordner für Anhänge und Sprachaufnahmen. Jeden Tag eine Sicherung, 14 Tage lang.</p></div>
 <div class="mem"><svg class="i" aria-hidden="true"><use href="#i-qr"/></svg><p><b>Kann selbst:</b> QR-Codes in Bildern und PDFs finden, Einkäufe in 13 Abteilungen sortieren, Termine in deutscher Zeit rechnen, Sonnenauf- und -untergang für den Himmel ausrechnen, ohne Netz abhaken und später nachholen.</p></div>
 </div>
@@ -177,7 +178,7 @@ footer{font-size:14px;color:var(--muted)}
 <div class="zone z-help">
 <div class="zt">Helfen und bekommen</div>
 <div class="node"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></span><b>Whisper (OpenAI)</b><p class="what">Hört zu: macht aus eurer Sprachaufnahme Text.</p><p class="dir">bekommt: die Aufnahme · gibt zurück: Text</p></div>
-<div class="node"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg></span><b>Claude (Anthropic)</b><p class="what">Denkt mit: zerlegt das Gesagte in Aufgaben, Einkäufe und Gemerktes, erkennt Fristen und Notizen, ordnet Unterlagen der richtigen Aufgabe zu und beantwortet „Frag die App“.</p><p class="dir">bekommt: Text, Mails, Bilder · gibt zurück: Vorschläge</p></div>
+<div class="node"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg></span><b>Claude (Anthropic)</b><p class="what">Denkt mit: zerlegt das Gesagte in Aufgaben, Einkäufe und Gemerktes, erkennt Fristen und Notizen, ordnet Unterlagen der richtigen Aufgabe zu, schlägt Packlisten für Projekte vor und beantwortet „Frag die App“.</p><p class="dir">bekommt: Text, Mails, Bilder · gibt zurück: Vorschläge</p></div>
 <div class="node out"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg></span><b>Google Kalender „WoopieTodo“</b><p class="what">Jede offene Aufgabe mit Frist steht dort als ganztägiger Termin. Die App gleicht nach jeder Änderung und alle 5 Minuten ab.</p><p class="dir out">bekommt von der App: Termine</p></div>
 </div>
 
@@ -199,7 +200,7 @@ footer{font-size:14px;color:var(--muted)}
 <section id="ablaeufe" class="band" aria-label="Was wann passiert">
 <div class="wrap">
 <h2>Was wann passiert</h2>
-<p class="lead">Sieben typische Wege, Schritt für Schritt. Der grüne Punkt ist das, was ihr am Ende seht.</p>
+<p class="lead">Acht typische Wege, Schritt für Schritt. Der grüne Punkt ist das, was ihr am Ende seht.</p>
 <div class="flows">
 
 <article class="flow">
@@ -270,6 +271,18 @@ footer{font-size:14px;color:var(--muted)}
 </article>
 
 <article class="flow">
+<h3><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-bag"/></svg></span>Projekt füllen</h3>
+<ol class="steps">
+<li>Ihr öffnet im Reiter „Projekte“ eine Liste, zum Beispiel „Fahrt in die Heimat“.</li>
+<li>Ihr sagt einzelne Sachen („Ladekabel und Schnuller“) oder ein Thema („Was müssen wir alles einpacken?“).</li>
+<li><span class="who">Claude</span> erkennt den Unterschied. Bei einem Thema denkt es an eure Familie, das Auto, die Jahreszeit und das, was schon auf der Liste steht.</li>
+<li>Die App sortiert alles nach dem Raum, in dem ihr es packt, und „Vor der Abfahrt“ ans Ende.</li>
+<li>Einzelnes steht sofort auf der Liste. Zu einem Thema seht ihr erst einen Vorschlag, wählt ab, was ihr nicht braucht, und übernehmt den Rest.</li>
+</ol>
+<p class="note">Wer zur Familie gehört, steht einmal im Menü unter „Unsere Familie“. Nach der Fahrt stellt „Alles wieder auf offen stellen“ die Liste fürs nächste Mal zurück.</p>
+</article>
+
+<article class="flow">
 <h3><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg></span>Himmel nach Tageszeit</h3>
 <ol class="steps">
 <li>Alle 30 Minuten fragt die App beim <span class="who">Wetterdienst</span> nach dem Wetter in Ingolstadt.</li>
@@ -293,7 +306,7 @@ footer{font-size:14px;color:var(--muted)}
 <thead><tr><th>Was fehlt</th><th>Was ihr merkt</th><th>Was weiter geht</th></tr></thead>
 <tbody>
 <tr><td>Whisper</td><td data-l="Was ihr merkt">Sprachaufnahmen werden nicht zu Text.</td><td data-l="Was weiter geht">Die Aufnahme landet als Aufgabe zum Anhören auf der Liste. Später reicht „Nochmal automatisch umwandeln“.</td></tr>
-<tr><td>Claude</td><td data-l="Was ihr merkt">Einsortieren ist weniger klug, „Frag die App“ sucht nur nach Wörtern.</td><td data-l="Was weiter geht">Aufgaben, Einkauf und Unterlagen gehen weiter, nach einfachen Regeln.</td></tr>
+<tr><td>Claude</td><td data-l="Was ihr merkt">Einsortieren ist weniger klug, „Frag die App“ sucht nur nach Wörtern, Projekte bekommen keine Vorschläge zu einem Thema.</td><td data-l="Was weiter geht">Aufgaben, Einkauf, Unterlagen und einzelne Sachen in Projekten gehen weiter, nach einfachen Regeln.</td></tr>
 <tr><td>Mailtrap</td><td data-l="Was ihr merkt">Weitergeleitete Mails kommen nicht an.</td><td data-l="Was weiter geht">Alles andere. Screenshots gehen weiterhin über die Büroklammer.</td></tr>
 <tr><td>Google Keep</td><td data-l="Was ihr merkt">Neue Keep-Einträge kommen nicht rüber.</td><td data-l="Was weiter geht">Der Reiter „Einkauf“ funktioniert normal.</td></tr>
 <tr><td>Google Kalender</td><td data-l="Was ihr merkt">Termine werden nicht eingetragen oder verschoben.</td><td data-l="Was weiter geht">Alles andere. Sobald es wieder geht, holt die App alles nach.</td></tr>
@@ -313,7 +326,7 @@ footer{font-size:14px;color:var(--muted)}
 <div class="box">
 <h3>Eure Daten</h3>
 <ul>
-<li><b>Bei Render in Frankfurt</b> auf einer eigenen Festplatte: alle Aufgaben, Einkäufe, Gemerktes, Anhänge und Sprachaufnahmen, dazu 14 tägliche Sicherungen.</li>
+<li><b>Bei Render in Frankfurt</b> auf einer eigenen Festplatte: alle Aufgaben, Einkäufe, Projekte, Gemerktes, „Unsere Familie“, Anhänge und Sprachaufnahmen, dazu 14 tägliche Sicherungen.</li>
 <li><b>Nicht</b> bei GitHub: Dort liegt nur der Bauplan, keine einzige Aufgabe.</li>
 <li><b>Kein Zugriff</b> auf eure echten Postfächer. Mails kommen nur, wenn ihr sie weiterleitet.</li>
 <li><b>Google</b> sieht nur, was die App bewusst hinschickt: die Einkaufsliste in Keep und die Termine im Kalender „WoopieTodo“.</li>
@@ -341,6 +354,7 @@ footer{font-size:14px;color:var(--muted)}
 <div class="wrap">
 <h2>Zuletzt neu</h2>
 <ol class="timeline">
+<li><b>0.8.0</b><span>Neuer Reiter „Projekte“ für Listen, die immer wiederkommen, nach Räumen sortiert. Zu einem Thema schlägt die App eine ganze Liste vor. Neu im Menü: „Unsere Familie“.</span></li>
 <li><b>0.7.2</b><span>„Aufgabe ändern“ gleitet wie „Unterlagen“ herein und hinaus, Karten klappen weich auf und zu.</span></li>
 <li><b>0.7.1</b><span>Das Band mit den Reitern ist durchsichtig, beim Scrollen wird es zu Milchglas.</span></li>
 <li><b>0.7.0</b><span>Himmel nach Tageszeit mit Wetter, im Menü je Person an- und ausschaltbar. Die Begrüßung sagt jetzt richtig „Guten Morgen“ und „Hallo“.</span></li>

@@ -22,6 +22,10 @@ import { ask, memoList } from './lib/ask.js';
 import { keepStatus, connectKeep, disconnectKeep, syncKeep, startKeepSync } from './lib/keep.js';
 import { berlinToday, isIsoDate } from './lib/dates.js';
 import { weatherState, startWeatherSync } from './lib/weather.js';
+import {
+  projectsState, findProject, createProject, renameProject, deleteProject, resetProject,
+  addProjectItems, updateProjectItem, deleteProjectItem, handleProjectInput, publicProject,
+} from './lib/projects.js';
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const PORT = Number(process.env.PORT) || 3000;
@@ -157,6 +161,8 @@ app.get('/api/state', (req, res) => {
     memoCount: (db.memos || []).length,
     weather: weatherState(),
     prefs: { sky: db.settings.sky?.[req.user] !== false },
+    projects: projectsState(),
+    household: String(db.settings.household || ''),
   });
 });
 
@@ -169,6 +175,14 @@ app.post('/api/prefs', (req, res) => {
     save();
   }
   res.json({ sky: db.settings.sky?.[req.user] !== false });
+});
+
+// Unser Haushalt: wer mitfährt, wie alt die Kinder sind. Gilt für beide, hilft bei Vorschlägen.
+app.put('/api/household', (req, res) => {
+  const db = getDb();
+  db.settings.household = String(req.body?.text || '').trim().slice(0, 1000);
+  save();
+  res.json({ household: db.settings.household });
 });
 
 // --- Eingaben --------------------------------------------------------------
@@ -313,6 +327,78 @@ app.post('/api/transcribe', express.raw({ type: () => true, limit: '20mb' }), as
   } finally {
     fs.rmSync(file, { force: true });
   }
+});
+
+// --- Projekte: Listen zum Abhaken -----------------------------------------
+
+function withProject(req, res) {
+  const p = findProject(req.params.id);
+  if (!p) res.status(404).json({ error: 'Dieses Projekt gibt es nicht mehr.' });
+  return p;
+}
+
+app.post('/api/projects', (req, res) => {
+  const title = String(req.body?.title || '').trim();
+  if (!title) return res.status(400).json({ error: 'Bitte einen Namen angeben.' });
+  res.json(publicProject(createProject({ title, user: req.user })));
+});
+app.patch('/api/projects/:id', (req, res) => {
+  const p = withProject(req, res);
+  if (p) res.json(publicProject(renameProject(p, req.body?.title)));
+});
+app.delete('/api/projects/:id', (req, res) => {
+  deleteProject(req.params.id);
+  res.json({ ok: true });
+});
+app.post('/api/projects/:id/reset', (req, res) => {
+  const p = withProject(req, res);
+  if (p) { resetProject(p); res.json(publicProject(p)); }
+});
+app.post('/api/projects/:id/items', (req, res) => {
+  const p = withProject(req, res);
+  if (!p) return;
+  const list = Array.isArray(req.body?.items) ? req.body.items : [];
+  const added = addProjectItems(p, list.map((i) => ({ id: i?.id, title: String(i?.title || ''), room: String(i?.room || '') })), req.user);
+  res.json({ added: added.length });
+});
+app.patch('/api/projects/:id/items/:itemId', (req, res) => {
+  const p = withProject(req, res);
+  if (!p) return;
+  // Unbekannter Eintrag (z. B. schon gelöscht): kein Fehler, damit nachgeholte Haken nicht hängen bleiben.
+  updateProjectItem(p, req.params.itemId, req.body || {}, req.user);
+  res.json({ ok: true });
+});
+app.delete('/api/projects/:id/items/:itemId', (req, res) => {
+  const p = withProject(req, res);
+  if (p) { deleteProjectItem(p, req.params.itemId); res.json({ ok: true }); }
+});
+async function projectReply(p, text, user, res) {
+  try {
+    res.json(await handleProjectInput(p, text, user));
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.status ? err.message : 'Das hat gerade nicht geklappt. Bitte nochmal.' });
+  }
+}
+app.post('/api/projects/:id/input', async (req, res) => {
+  const p = withProject(req, res);
+  if (p) await projectReply(p, req.body?.text, req.user, res);
+});
+app.post('/api/projects/:id/audio', express.raw({ type: () => true, limit: '20mb' }), async (req, res) => {
+  const p = withProject(req, res);
+  if (!p) return;
+  if (!req.body?.length) return res.status(400).json({ error: 'Die Aufnahme ist leer.' });
+  const mime = (req.get('content-type') || 'audio/webm').split(';')[0].trim().toLowerCase();
+  const file = path.join(AUDIO_DIR, `projekt-${newId()}.${AUDIO_TYPES[mime] || 'webm'}`);
+  fs.writeFileSync(file, req.body);
+  let text;
+  try {
+    text = await transcribe(file, AUDIO_TYPES[mime] ? mime : 'audio/webm');
+  } catch (err) {
+    return res.status(err.missingKey ? 409 : 502).json({ error: err.missingKey ? 'Die Spracherkennung ist noch nicht eingerichtet. Bitte tippen.' : 'Das war nicht zu verstehen. Bitte nochmal oder tippen.' });
+  } finally {
+    fs.rmSync(file, { force: true });
+  }
+  await projectReply(p, text, req.user, res);
 });
 
 // --- Einkaufsliste ---------------------------------------------------------

@@ -42,8 +42,9 @@ const CLOUDS = [
 const DARK = '#2C3440';
 const LIGHT = '#F5F2EA';
 // Texte, die direkt auf dem Himmel stehen: kräftig oder gedämpft
-const STRONG = ['#greeting', '.group-title', '#h-got', '.tab[aria-pressed="true"]'];
-const SOFTER = ['#sub', '.fold', '#shop-line', '.small-eyebrow', '.side-info p', '.tab[aria-pressed="false"]', '.ptr-text'];
+const STRONG = ['#greeting', '.group-title', '#h-got', '.tab[aria-pressed="true"]', '.proj-title', '.proj-head .icon-btn', '.room-title'];
+const SOFTER = ['#sub', '.fold', '#shop-line', '.small-eyebrow', '.side-info p', '.tab[aria-pressed="false"]', '.ptr-text',
+  '.proj-hint', '.proj-progress', '.room-count', '.room-head .chev'];
 
 // ---------- Farben ----------
 const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
@@ -280,6 +281,8 @@ function paint() {
     const below = document.documentElement.scrollHeight - (scrollY + innerHeight) > 2;
     comp.classList.toggle('sky-glass', below);
   }
+  const pnew = document.querySelector('body.proj-list .proj-new');
+  if (pnew) pnew.classList.toggle('sky-glass', getComputedStyle(pnew).position === 'fixed' && document.documentElement.scrollHeight - (scrollY + innerHeight) > 2);
 }
 const schedulePaint = () => { if (on && !frame) frame = requestAnimationFrame(paint); };
 

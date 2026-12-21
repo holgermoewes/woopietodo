@@ -187,13 +187,17 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   „Aufgabe ändern“ (Handy) gleitet seit 0.7.2 genauso herein und hinaus (Holger). Es hängt in der Karte, deshalb eigene Regeln:
   Klasse `.enter` (Animation `editin`) beim Öffnen, `.leave` beim Schließen; `endEdit()` zeichnet erst nach 190 ms neu,
   in der Zeit bekommt ein neu gezeichnetes Formular gleich `.leave` (`editLeaving`). Am Desktop klappt es in der Karte weich auf.
-- Karte auf- und zuklappen (seit 0.7.2): ganz kurz weich (170 ms auf, 130 ms zu), `growIn()`/`collapseCard()` in
-  `public/app.js` mit der Web-Animations-API. Während des Zuklappens zeichnet die App nicht neu (`cardAnim` in `isBusy`).
-  Bei „Bewegung reduzieren“ ohne Animation.
+- Karte auf- und zuklappen (seit 0.7.2, überarbeitet in 0.8.2): `expandCard()`/`collapseCard()` in `public/app.js` mit der
+  Web-Animations-API. Animiert wird die **Höhe der ganzen Karte** (220 ms auf, 170 ms zu, beide weich auslaufend, damit es sofort
+  losgeht), die Details blenden ein bzw. aus. Gezeichnet wird nur diese eine Karte neu (`swapCard`/`replaceCard`), nicht die Seite.
+  Beim Zuklappen wird die Endhöhe vorher an der fertigen zugeklappten Karte gemessen und der Titel gleich einzeilig gestellt.
+  Holger fand 0.8.1 „ruckelig und langsam“. Gemessen: Das alte Zuklappen (130 ms, langsam startend) bewegte sich die ersten ~70 ms
+  kaum und sprang im letzten Bild um 35 px, weil der offen zweizeilige Titel erst am Ende einzeilig wurde. Beim Aufklappen sprang der
+  Titel zuerst. Während der Animation zeichnet die App nicht neu (`cardAnim` in `isBusy`). Bei „Bewegung reduzieren“ ohne Animation.
+  `growIn()` bleibt für das Ändern-Formular am Desktop und für Räume in Projekten.
   Seit 0.8.1 (Holger): Zuklappen auch durch Tippen auf eine freie Stelle der offenen Karte (nicht auf Knöpfe, Links, Audio,
-  „Mail lesen“; nicht, wenn Text markiert ist). „Ich übernehme das“, „Übernehmen“ und „Abgeben“ klappen die Karte selbst zu,
-  der Name steht sofort auf der Karte, gespeichert wird nach dem Zuklappen (`collapseCard(id, after)`). Abgeben hatte Holger
-  nicht ausdrücklich genannt, verhält sich aber gleich.
+  „Mail lesen“; nicht, wenn Text markiert ist). „Ich übernehme das“, „Übernehmen“ und „Abgeben“ klappen die Karte selbst zu
+  (Abgeben von Holger bestätigt), der Name steht sofort auf der Karte, gespeichert wird nach dem Zuklappen (`collapseCard(id, after)`).
 - App-Symbol (seit 0.4.14, Vorschlag B „Petrol zart“ im Canvas): Hintergrund-Verlauf Petrol zart, weißes
   abgerundetes Quadrat mit rotem Häkchen `#C75A2E`. Dateien `public/icon.svg` (mit runden Ecken, für den Browser-Tab),
   `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` (eckig, ohne Transparenz).

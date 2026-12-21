@@ -263,10 +263,8 @@ function taskEl(t) {
     onclick: () => {
       if (cardAnim) return;
       if (isEditing) { edit = null; render(true); return; }
-      if (openIds.has(t.id)) { collapseCard(t.id); return; }
-      openIds.add(t.id);
-      render(true);
-      growIn(liveCard(t.id)?.querySelector('.details'));
+      if (openIds.has(t.id)) collapseCard(t.id);
+      else expandCard(t.id);
     },
   }, h('span', { class: 'ttl' }, t.title), metaLine(t));
   const row = h('div', { class: 'row' }, check, main);
@@ -338,24 +336,63 @@ function growIn(el) {
     { height: `${el.offsetHeight}px`, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 },
   ], { duration: 170, easing: 'cubic-bezier(.2, .8, .2, 1)' }).onfinish = () => { el.style.overflow = ''; };
 }
-function collapseCard(id, after) {
-  const el = liveCard(id)?.querySelector('.details');
-  let finished = false;
-  const done = () => {
-    if (finished) return;
-    finished = true; cardAnim = false; openIds.delete(id); render(true);
-    after?.();
-  };
-  if (!el || !el.animate || reduceMotion()) { done(); return; }
+// Auf- und Zuklappen bewegt die ganze Karte in einem Zug (auch den Titel, der offen mehrzeilig ist)
+// und zeichnet nur diese eine Karte neu, nicht die ganze Seite. Die Bewegung startet sofort und läuft weich aus.
+const CARD_OPEN = { duration: 220, easing: 'cubic-bezier(.25, .8, .25, 1)' };
+const CARD_CLOSE = { duration: 170, easing: 'cubic-bezier(.25, .8, .25, 1)' };
+function swapCard(old, id) {
+  const t = state.tasks.find((x) => x.id === id);
+  if (!old || !t) return null;
+  const fresh = taskEl(t);
+  replaceCard(old, fresh);
+  return fresh;
+}
+function replaceCard(old, fresh) {
+  const hadFocus = old.contains(document.activeElement);
+  old.replaceWith(fresh);
+  if (hadFocus) fresh.querySelector('.main')?.focus({ preventScroll: true });
+}
+function animateCard(card, from, to, opts, fade, onEnd) {
   cardAnim = true;
-  const cs = getComputedStyle(el);
-  el.style.overflow = 'hidden';
-  const a = el.animate([
-    { height: `${el.offsetHeight}px`, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 },
-    { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
-  ], { duration: 130, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' });
-  a.onfinish = done;
-  setTimeout(() => { if (cardAnim) done(); }, 400); // falls das Ende der Animation nie gemeldet wird
+  let ended = false;
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    card.style.overflow = '';
+    cardAnim = false;
+    onEnd?.();
+  };
+  card.style.overflow = 'hidden';
+  card.animate([{ height: `${from}px` }, { height: `${to}px` }], opts).onfinish = end;
+  if (fade) fade.animate(fade.dataset.dir === 'out' ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }],
+    { duration: fade.dataset.dir === 'out' ? opts.duration * 0.6 : opts.duration, easing: 'ease-out', fill: 'forwards' });
+  setTimeout(end, opts.duration + 250); // falls das Ende der Animation nie gemeldet wird
+}
+function expandCard(id) {
+  const old = liveCard(id);
+  const from = old?.offsetHeight;
+  openIds.add(id);
+  const card = swapCard(old, id);
+  if (!card) { render(true); return; }
+  if (!card.animate || reduceMotion()) return;
+  animateCard(card, from, card.offsetHeight, CARD_OPEN, card.querySelector('.details'));
+}
+function collapseCard(id, after) {
+  const old = liveCard(id);
+  openIds.delete(id);
+  const t = state.tasks.find((x) => x.id === id);
+  if (!old || !t) { render(true); after?.(); return; }
+  const fresh = taskEl(t); // zugeklappte Karte, so wie sie am Ende aussieht
+  if (!old.animate || reduceMotion()) { replaceCard(old, fresh); after?.(); return; }
+  const from = old.offsetHeight;
+  old.after(fresh);
+  const to = fresh.offsetHeight; // Endhöhe messen, bevor etwas gezeichnet wird
+  fresh.remove();
+  // Titel gleich einzeilig wie am Ende, Details blenden aus, während die Karte schrumpft
+  old.classList.remove('open');
+  const details = old.querySelector('.details');
+  if (details) details.dataset.dir = 'out';
+  animateCard(old, from, to, CARD_CLOSE, details, () => { replaceCard(old, fresh); after?.(); });
 }
 
 // ---------- Ändern ----------

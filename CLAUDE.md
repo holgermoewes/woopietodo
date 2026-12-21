@@ -99,7 +99,8 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   vorschlagen. Beim Start entfernt der Server die alten Felder `someday`/`somedayAt`.
 - Stern und „Aktuell“ (seit 0.5.2): Rechts auf jeder offenen Karte ein Stern (`.star-btn`), direkt antippbar.
   `PATCH /api/tasks/:id {starred}` setzt `starredAt` (bleibt beim erneuten Setzen erhalten). Markierte Aufgaben stehen
-  ganz oben in der Gruppe „Aktuell“ (rotes Sternchen vor der Überschrift, Karte mit zartem roten Rand `.pinned`),
+  ganz oben in der Gruppe „Aktuell“ (rotes Sternchen vor der Überschrift; die Karte selbst sieht aus wie jede andere:
+  den zarten roten Rand `.pinned` hat Holger in 0.8.3 entfernt, „gefällt mir nicht“, nicht wieder einführen),
   sortiert nach `starredAt`, und fehlen dafür in „Mit Termin“/„Alles andere“. Ohne Stern gibt es die Gruppe nicht.
   Der Stern gilt für beide Nutzer. Umschalten passiert sofort im Browser, dann Abgleich mit dem Server.
   „Aktuell“ scrollt mit, klebt nicht oben (Holger hat das so gelassen).
@@ -188,8 +189,8 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   Klasse `.enter` (Animation `editin`) beim Öffnen, `.leave` beim Schließen; `endEdit()` zeichnet erst nach 190 ms neu,
   in der Zeit bekommt ein neu gezeichnetes Formular gleich `.leave` (`editLeaving`). Am Desktop klappt es in der Karte weich auf.
 - Karte auf- und zuklappen (seit 0.7.2, überarbeitet in 0.8.2): `expandCard()`/`collapseCard()` in `public/app.js` mit der
-  Web-Animations-API. Animiert wird die **Höhe der ganzen Karte** (220 ms auf, 170 ms zu, beide weich auslaufend, damit es sofort
-  losgeht), die Details blenden ein bzw. aus. Gezeichnet wird nur diese eine Karte neu (`swapCard`/`replaceCard`), nicht die Seite.
+  Web-Animations-API. Animiert wird die **Höhe der ganzen Karte** (160 ms auf, 130 ms zu, beide weich auslaufend, damit es sofort
+  losgeht; 0.8.2 hatte 220/170, Holger: „gut so, kann aber noch schneller sein“), die Details blenden ein bzw. aus. Gezeichnet wird nur diese eine Karte neu (`swapCard`/`replaceCard`), nicht die Seite.
   Beim Zuklappen wird die Endhöhe vorher an der fertigen zugeklappten Karte gemessen und der Titel gleich einzeilig gestellt.
   Holger fand 0.8.1 „ruckelig und langsam“. Gemessen: Das alte Zuklappen (130 ms, langsam startend) bewegte sich die ersten ~70 ms
   kaum und sprang im letzten Bild um 35 px, weil der offen zweizeilige Titel erst am Ende einzeilig wurde. Beim Aufklappen sprang der
@@ -202,7 +203,7 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   abgerundetes Quadrat mit rotem Häkchen `#C75A2E`. Dateien `public/icon.svg` (mit runden Ecken, für den Browser-Tab),
   `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` (eckig, ohne Transparenz).
 - Abgelehnt, nicht wieder vorschlagen: Kategorie-Symbole, Farbpunkte, Kaufschriften wie Hillstown,
-  eigener Notizen-Reiter, Gruppe „Irgendwann“.
+  eigener Notizen-Reiter, Gruppe „Irgendwann“, roter Rand um Aufgaben mit Stern.
 
 ## iPhone-Stolperfallen (alle schon einmal aufgetreten)
 

@@ -1003,7 +1003,6 @@ body::before { transform: translateZ(0); will-change: transform; }
 .star-btn:focus-visible { outline: 2px solid var(--fire); }
 .group-star { display: inline-flex; vertical-align: -1px; margin-right: 6px; color: var(--fire); }
 .group-star svg { width: 15px; height: 15px; fill: currentColor; stroke: currentColor; }
-.group .task.pinned { box-shadow: 0 0 0 1px #F0D3C4, 0 2px 8px rgba(199, 90, 46, .10); }
 @media (prefers-reduced-motion: reduce) { .star-btn svg { transition: none; } }
 
 /* Himmel nach Tageszeit (seit 0.7.0, sky.js): liegt hinter allem, Karten bleiben weiß */

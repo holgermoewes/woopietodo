@@ -249,7 +249,7 @@ function taskEl(t) {
   const isOpen = openIds.has(t.id);
   const isEditing = edit?.id === t.id;
   const art = h('article', {
-    class: `task${t.done ? ' done' : ''}${t.starredAt && !t.done ? ' pinned' : ''}${isOpen ? ' open' : ''}${isEditing ? ' editing' : ''}${flashIds.has(t.id) ? ' flash' : ''}`,
+    class: `task${t.done ? ' done' : ''}${isOpen ? ' open' : ''}${isEditing ? ' editing' : ''}${flashIds.has(t.id) ? ' flash' : ''}`,
     'data-id': t.id,
   });
   const check = h('button', {
@@ -338,8 +338,8 @@ function growIn(el) {
 }
 // Auf- und Zuklappen bewegt die ganze Karte in einem Zug (auch den Titel, der offen mehrzeilig ist)
 // und zeichnet nur diese eine Karte neu, nicht die ganze Seite. Die Bewegung startet sofort und läuft weich aus.
-const CARD_OPEN = { duration: 220, easing: 'cubic-bezier(.25, .8, .25, 1)' };
-const CARD_CLOSE = { duration: 170, easing: 'cubic-bezier(.25, .8, .25, 1)' };
+const CARD_OPEN = { duration: 160, easing: 'cubic-bezier(.25, .8, .25, 1)' };
+const CARD_CLOSE = { duration: 130, easing: 'cubic-bezier(.25, .8, .25, 1)' };
 function swapCard(old, id) {
   const t = state.tasks.find((x) => x.id === id);
   if (!old || !t) return null;

@@ -524,10 +524,6 @@ dialog p { margin: 12px 0 16px; color: var(--ink-2); font-weight: 700; }
   .toast { bottom: 32px; }
 }
 
-/* Küchen-Modus: etwas größer */
-body.kitchen .ttl { font-size: 18px; }
-body.kitchen .row { min-height: 62px; }
-
 /* ---------- Anmeldeseite ---------- */
 .login { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 26px; padding: 24px 16px; }
 .login-brand { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }

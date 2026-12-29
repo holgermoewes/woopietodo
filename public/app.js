@@ -1854,7 +1854,6 @@ let wakeLock = null;
 const kitchenOn = () => { try { return localStorage.getItem('wt-kitchen') === '1'; } catch { return false; } };
 async function applyKitchen() {
   const on = kitchenOn();
-  document.body.classList.toggle('kitchen', on);
   $('#kitchen').setAttribute('aria-pressed', String(on));
   $('#kitchen').textContent = on ? 'Bildschirm anlassen: an' : 'Bildschirm anlassen';
   // Im Einkauf-Reiter bleibt der Bildschirm ebenfalls an.

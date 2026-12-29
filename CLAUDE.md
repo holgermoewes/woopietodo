@@ -221,8 +221,9 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   vom Home-Bildschirm löschen und neu hinzufügen. Neu erzeugen: SVG mit sharp in PNG umwandeln (`flatten`).
 - **Hineinzoomen beim Antippen:** Ist die Schrift in einem Eingabefeld kleiner als 16 px, zoomt das iPhone in die Seite und bleibt so.
   Jedes `input`, `select` und `textarea` braucht mindestens 16 px. Das Datumsfeld in „Aufgabe ändern“ hatte bis 0.8.3 nur 14 px.
-- **„Aufgaben wirken größer“:** „Bildschirm anlassen“ im Menü (Klasse `kitchen`, je Gerät in `wt-kitchen`) stellt seit der ersten Version
-  auch die Aufgaben-Titel auf 18 statt 16 px und die Karten auf 62 statt 52 px. Bei solchen Meldungen zuerst danach fragen.
+- **„Aufgaben wirken größer“:** „Bildschirm anlassen“ im Menü (je Gerät in `wt-kitchen`) stellte bis 0.8.3 nebenbei auch Titel und
+  Karten der Aufgaben größer. Das war die Ursache von Holgers Meldung am 29.12.2026. Seit 0.8.4 lässt der Schalter nur noch den
+  Bildschirm an, die Schrift bleibt gleich (Holger). Nicht wieder koppeln.
 - **Schriftgröße messen** erst nach `document.fonts.ready`, sonst misst man die Ersatzschrift.
 
 ## Testen

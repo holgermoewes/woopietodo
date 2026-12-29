@@ -199,6 +199,11 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   Seit 0.8.1 (Holger): Zuklappen auch durch Tippen auf eine freie Stelle der offenen Karte (nicht auf Knöpfe, Links, Audio,
   „Mail lesen“; nicht, wenn Text markiert ist). „Ich übernehme das“, „Übernehmen“ und „Abgeben“ klappen die Karte selbst zu
   (Abgeben von Holger bestätigt), der Name steht sofort auf der Karte, gespeichert wird nach dem Zuklappen (`collapseCard(id, after)`).
+  Seit 0.8.5 (Holger): Kästchen, Symbol und Stern bleiben beim Aufklappen genau stehen, auch wenn der Titel mehrzeilig wird
+  (feste Abstände unter `.task.open .row` in `style.css`, passend zur Zeilenhöhe 52 px bzw. 55 px mit „… übernimmt“; ändert sich
+  die Zeilenhöhe, dort nachziehen).
+- Überfällige Aufgaben zeigen seit 0.8.5 nur „überfällig“, ohne Datum (Holger), sonst schiebt es „… übernimmt“ am Handy aus der Karte.
+  Das Datum steht weiter unter „Ändern“.
 - App-Symbol (seit 0.4.14, Vorschlag B „Petrol zart“ im Canvas): Hintergrund-Verlauf Petrol zart, weißes
   abgerundetes Quadrat mit rotem Häkchen `#C75A2E`. Dateien `public/icon.svg` (mit runden Ecken, für den Browser-Tab),
   `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` (eckig, ohne Transparenz).

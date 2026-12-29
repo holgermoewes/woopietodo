@@ -761,6 +761,14 @@ body::before {
 @keyframes cardout { 0% { opacity: 1; transform: none; max-height: 64px; } 100% { opacity: 0; transform: scale(.97); max-height: 0; margin-top: -8px; } }
 .task .row { min-height: 52px; padding: 0 14px 0 4px; }
 .task .main { padding: 6px 0; gap: 2px; }
+/* Offen wird der Titel mehrzeilig: Kästchen, Symbol und Stern bleiben genau dort, wo sie zugeklappt mittig standen
+   (Zeile 52 px hoch, mit „… übernimmt“ 55 px) */
+.task.open .row { align-items: flex-start; }
+.task.open .main { align-self: center; }
+.task.open .check, .task.open .star-btn { margin-top: 4px; }
+.task.open .badge { margin-top: 12px; }
+.task.open .row:has(.who-pill) :is(.check, .star-btn) { margin-top: 5.5px; }
+.task.open .row:has(.who-pill) .badge { margin-top: 13.5px; }
 .task .ttl { font-size: 16px; font-weight: 500; line-height: 21px; }
 .task .meta { gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .task .meta .urgent { color: var(--fire-dark); font-weight: 700; }

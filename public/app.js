@@ -93,7 +93,7 @@ function fmtWhen(ts) {
 }
 function dueInfo(due) {
   const t = state.today;
-  if (due < t) return { text: `überfällig seit ${fmtDay(due)}`, urgent: true };
+  if (due < t) return { text: 'überfällig', urgent: true };
   if (due === t) return { text: 'heute', urgent: true };
   if (due === addDays(t, 1)) return { text: 'morgen', urgent: true };
   const n = daysBetween(t, due);

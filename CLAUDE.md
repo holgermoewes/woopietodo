@@ -219,6 +219,10 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   mit einem PNG ohne Transparenz (Transparentes wird schwarz). Die PNGs stehen in `OPEN_PATHS` in `server.js`,
   weil das iPhone sie ohne Anmeldung abholt. Ein schon gespeichertes Symbol tauscht das iPhone nicht aus:
   vom Home-Bildschirm löschen und neu hinzufügen. Neu erzeugen: SVG mit sharp in PNG umwandeln (`flatten`).
+- **Hineinzoomen beim Antippen:** Ist die Schrift in einem Eingabefeld kleiner als 16 px, zoomt das iPhone in die Seite und bleibt so.
+  Jedes `input`, `select` und `textarea` braucht mindestens 16 px. Das Datumsfeld in „Aufgabe ändern“ hatte bis 0.8.3 nur 14 px.
+- **„Aufgaben wirken größer“:** „Bildschirm anlassen“ im Menü (Klasse `kitchen`, je Gerät in `wt-kitchen`) stellt seit der ersten Version
+  auch die Aufgaben-Titel auf 18 statt 16 px und die Karten auf 62 statt 52 px. Bei solchen Meldungen zuerst danach fragen.
 - **Schriftgröße messen** erst nach `document.fonts.ready`, sonst misst man die Ersatzschrift.
 
 ## Testen

@@ -387,7 +387,8 @@ textarea, .field {
   font-weight: 700;
 }
 .chips button[aria-pressed="true"] { background: var(--sea); border-color: var(--sea); color: #FFF; }
-.date-chip { font-family: var(--font); }
+/* 16px: Bei kleinerer Schrift zoomt das iPhone beim Antippen in die Seite hinein und bleibt so */
+.chips .date-chip { font-family: var(--font); font-size: 16px; }
 .who-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .who-chips button {
   min-height: 46px;

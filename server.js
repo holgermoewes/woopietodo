@@ -10,7 +10,7 @@ import {
   tooManyAttempts, noteFailedAttempt,
 } from './lib/auth.js';
 import { aiStatus, checkClaude, transcribe } from './lib/ai.js';
-import { processCapture, resumePending, createTask, retryCapture } from './lib/pipeline.js';
+import { processCapture, resumePending, createTask, retryCapture, createTypedTasks } from './lib/pipeline.js';
 import { handleUpload, moveAttachment, removeAttachment, findAttachment, reassignImport, rescanStoredPdfs } from './lib/docs.js';
 import { ensureMailtrapSetup, mailStatus, verifySignature, processEvent, checkInbox, WEBHOOK_PATH } from './lib/mailtrap.js';
 import { seedIfEmpty } from './lib/seed.js';
@@ -136,7 +136,7 @@ function publicCapture(cap) {
     note: cap.note || null, transcript: cap.transcript || null, hasAudio: Boolean(cap.audioFile),
     canRetry: cap.status === 'error',
     taskTitles: (cap.taskIds || []).map((id) => tasks.find((t) => t.id === id)?.title).filter(Boolean),
-    sorted: cap.sorted || null,
+    sorted: cap.sorted || null, verbatim: Boolean(cap.verbatim),
   };
 }
 
@@ -215,10 +215,13 @@ app.post('/api/capture/text', (req, res) => {
   const cap = {
     id: newId(), user: req.user, kind: 'text', createdAt: new Date().toISOString(),
     status: 'processing', transcript: text, taskIds: [],
+    // Im Reiter „Aufgaben“ getippt: wörtlich übernehmen. Nur der Einkauf wird noch zerlegt.
+    verbatim: req.body?.list !== 'shop',
   };
   getDb().captures.push(cap);
+  if (cap.verbatim) createTypedTasks(cap);
   save();
-  res.json({ id: cap.id });
+  res.json({ id: cap.id, taskIds: cap.taskIds });
   processCapture(cap);
 });
 

@@ -6,7 +6,7 @@ Gemeinsame To-do-Liste und Einkaufsliste für Wookie und Püppi. Läuft auf dem 
 
 - **Zwei Reiter:** Aufgaben und Einkauf. Ein „+2“ am Reiter zeigt, was neu dazugekommen ist.
 - **Einfach losreden:** Viele Dinge in einem Rutsch erzählen (Brain-Dump), Einkäufe und Aufgaben durcheinander. Mit **Pause** und **Weiter**, dann **Senden**. Die App sortiert alles in den richtigen Reiter, trennt Produkt und Menge („600 g Hühnchen“) und erkennt Fristen wie „bis Freitag“. Danach zeigt sie kurz, was wo gelandet ist.
-- **Tippen:** Die rechte Hälfte des großen Knopfs öffnet das Textfeld.
+- **Tippen:** Die rechte Hälfte des großen Knopfs öffnet das Textfeld. Bei den Aufgaben wird jede Zeile genau so übernommen, wie sie getippt ist.
 - **Nichts geht verloren:** Jede Aufnahme wird im Original gespeichert. Klappt die Erkennung nicht, steht „Sprachnachricht anhören“ auf der Liste.
 - **Kompakte Liste:** Antippen klappt Details auf, „Ändern“ öffnet Titel, Frist (Heute, Morgen, Wochenende, Nächste Woche, Datum), wer sich kümmert, Unterlagen, Notiz und Löschen.
 - **Erledigt:** Kästchen antippen, kurzer Ton und Konfetti, die Aufgabe verschwindet. Erledigtes bleibt 7 Tage sichtbar und lässt sich wieder öffnen.

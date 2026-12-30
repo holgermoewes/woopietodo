@@ -758,7 +758,8 @@ function renderCaptures() {
     const before = knownCaptureStatus.get(cap.id);
     const mine = mineSent.has(cap.id);
     if (cap.status !== 'processing') mineSent.delete(cap.id);
-    if (cap.status === 'done' && (before === 'processing' || (mine && before !== 'done'))) {
+    const quiet = cap.verbatim && cap.user === state.me; // eigene getippte Aufgaben: nichts sortiert, nichts zu melden
+    if (!quiet && cap.status === 'done' && (before === 'processing' || (mine && before !== 'done'))) {
       if (cap.user === state.me && cap.sorted) showSorted(cap);
       else toast(`${sortedSummary(cap)}.`);
       for (const title of cap.taskTitles) {
@@ -1105,9 +1106,10 @@ $('#tab-proj').addEventListener('click', () => {
   setTab('proj');
 });
 function setTypePlaceholder() {
+  $('#type-label').textContent = tab === 'todo' ? 'Jede Zeile wird eine Aufgabe, genau so wie getippt.' : 'Was soll auf die Liste? Gern mehrere Dinge.';
   $('#type-text').placeholder = tab === 'shop' ? 'z. B. 600 g Hühnchen, 2 Paprika, Milch, Oma anrufen'
     : tab === 'proj' ? 'z. B. Ladekabel, Kuscheltier, oder: Was müssen wir einpacken?'
-      : 'z. B. Brot bestellen, Oma anrufen bis Freitag';
+      : 'z. B. Oma anrufen bis Freitag';
 }
 $('#got-clear').addEventListener('click', () => {
   const n = state.shop.got.length;
@@ -1488,12 +1490,14 @@ $('#type-form').addEventListener('submit', async (e) => {
     return;
   }
   try {
-    const r = await api('/api/capture/text', { method: 'POST', json: { text } });
+    const r = await api('/api/capture/text', { method: 'POST', json: { text, list: tab === 'shop' ? 'shop' : 'todo' } });
     if (r?.id) mineSent.add(r.id);
+    const typed = tab === 'shop' ? [] : r?.taskIds || []; // wörtlich übernommen, steht schon auf der Liste
+    typed.forEach(flash);
     field.value = '';
     field.blur();
     setMode('idle');
-    toast('Eingetragen. Wird gerade sortiert …');
+    toast(typed.length > 1 ? `${typed.length} Aufgaben eingetragen.` : typed.length ? 'Eingetragen.' : 'Eingetragen. Wird gerade sortiert …');
     refresh(true);
   } catch (err) {
     toast(err.message);

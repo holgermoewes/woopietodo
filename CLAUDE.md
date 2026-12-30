@@ -94,6 +94,12 @@ Entwickler, aber Produktmensch: Er beurteilt Ergebnisse, nicht Code.
   Zerlegen ohne KI (`fallbackSplit`) versteht nur die Signalwörter, auch wenn das Diktat nach dem
   Signalwort einen Punkt setzt („…, Notiz. Rotes Band …“). „Hinweisschild“ zählt nicht als Signalwort.
   Die Notiz steht wie gewohnt auf der Karte, die Übersicht nach dem Einsprechen zeigt sie nicht.
+- Getippte Aufgaben (seit 0.8.6, Holger: „genauso wie geschrieben übernommen“): Im Reiter „Aufgaben“ wird jede Zeile
+  wörtlich eine Aufgabe (`createTypedTasks` in `lib/pipeline.js`, Eingabe hat `verbatim:true`), sofort und ohne KI. Kein Zerlegen an
+  Komma/„und“, keine Notiz, kein Einkauf, nichts Gemerktes. Claude sucht danach nur das Datum (`findDueDates`, Tool
+  `fristen_speichern`) und gibt nie Text zurück, kann ihn also nicht ändern. Über 200 Zeichen: Titel gekürzt, ganzer Text in der Notiz.
+  Eingesprochenes läuft weiter über `splitTasks`. Im Reiter „Einkauf“ Getipptes auch (`list:'shop'`, Produkte in Abteilungen); eine Aufgabe
+  darin soll Claude laut Anweisung wörtlich lassen, das ist aber nicht erzwungen. Projekte unverändert (`projectInput`).
 - „Irgendwann“ (eine eingeklappte Gruppe für Aufgaben ohne Eile) gab es nur in 0.5.0. Holger hat es in 0.5.1
   wieder verworfen: Es bleibt bei der normalen Liste, Aufgaben haben einen Termin oder eben nicht. Nicht wieder
   vorschlagen. Beim Start entfernt der Server die alten Felder `someday`/`somedayAt`.
